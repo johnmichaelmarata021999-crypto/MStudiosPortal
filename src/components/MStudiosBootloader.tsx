@@ -49,6 +49,7 @@ export function MStudiosBootloader({
   );
 
   const [isMuted, setIsMuted] = useState(false);
+  const [needsManualPlay, setNeedsManualPlay] = useState(false);
   const [replayNonce, setReplayNonce] = useState(0);
 
   const completedRef = useRef(false);
@@ -85,11 +86,12 @@ export function MStudiosBootloader({
     onComplete?.();
   }, [clearSafetyTimer, onComplete]);
 
-  // Support on-demand replay from Admin Preview buttons with sound always on
+  // Support on-demand replay from Admin Preview buttons with sound on
   useEffect(() => {
     if (forceReplay) return;
     const handleReplay = () => {
       completedRef.current = false;
+      setNeedsManualPlay(false);
       setIsMuted(false);
       setPhase('playing');
       setReplayNonce((n) => n + 1);
@@ -130,26 +132,13 @@ export function MStudiosBootloader({
     };
   }, [clearSafetyTimer, durationMs, fallbackTimeoutMs, finishSequence, phase, replayNonce, shouldRun]);
 
-  // Direct video element setup with sound always on (no muted start, full volume)
+  // Direct video element setup with sound always on
   const setVideoRef = useCallback((el: HTMLVideoElement | null) => {
     videoRef.current = el;
     if (el) {
       el.muted = false;
       el.defaultMuted = false;
       el.volume = 1;
-      el.removeAttribute('muted');
-
-      const ensureAudioActive = () => {
-        if (el) {
-          el.muted = false;
-          el.volume = 1;
-          if (el.paused) {
-            void el.play().catch(() => {});
-          }
-        }
-        setIsMuted(false);
-      };
-
       const playPromise = el.play();
       if (playPromise !== undefined) {
         playPromise
@@ -157,32 +146,29 @@ export function MStudiosBootloader({
             setIsMuted(false);
           })
           .catch(() => {
-            // If mobile OS requires an ambient gesture to unleash audio hardware,
-            // unlock and play at full volume on ANY first mobile touch, scroll, or pointer movement
-            const handleMobileWake = () => {
-              ensureAudioActive();
-              window.removeEventListener('touchstart', handleMobileWake, true);
-              window.removeEventListener('touchend', handleMobileWake, true);
-              window.removeEventListener('pointerdown', handleMobileWake, true);
-              window.removeEventListener('click', handleMobileWake, true);
-              window.removeEventListener('scroll', handleMobileWake, true);
-            };
-
-            window.addEventListener('touchstart', handleMobileWake, { capture: true, once: true });
-            window.addEventListener('touchend', handleMobileWake, { capture: true, once: true });
-            window.addEventListener('pointerdown', handleMobileWake, { capture: true, once: true });
-            window.addEventListener('click', handleMobileWake, { capture: true, once: true });
-            window.addEventListener('scroll', handleMobileWake, { capture: true, once: true });
-
-            // Ensure video is running smoothly
-            el.muted = false;
+            // If browser autoplay policy requires an initial gesture before unmuted audio,
+            // play video and unmute instantly on the very first touch/click anywhere on the screen
+            el.muted = true;
             void el.play().catch(() => {
-              el.muted = true;
-              void el.play().then(() => {
-                // Immediately unmute as soon as render loop begins
-                el.muted = false;
-              }).catch(() => {});
+              setNeedsManualPlay(true);
             });
+            const enableAudioOnFirstGesture = () => {
+              if (el) {
+                el.muted = false;
+                el.volume = 1;
+                void el.play().catch(() => {});
+              }
+              setIsMuted(false);
+              setNeedsManualPlay(false);
+              window.removeEventListener('pointerdown', enableAudioOnFirstGesture, true);
+              window.removeEventListener('touchstart', enableAudioOnFirstGesture, true);
+              window.removeEventListener('click', enableAudioOnFirstGesture, true);
+              window.removeEventListener('keydown', enableAudioOnFirstGesture, true);
+            };
+            window.addEventListener('pointerdown', enableAudioOnFirstGesture, { capture: true, once: true });
+            window.addEventListener('touchstart', enableAudioOnFirstGesture, { capture: true, once: true });
+            window.addEventListener('click', enableAudioOnFirstGesture, { capture: true, once: true });
+            window.addEventListener('keydown', enableAudioOnFirstGesture, { capture: true, once: true });
           });
       }
     }
@@ -198,6 +184,7 @@ export function MStudiosBootloader({
       vid.volume = 1;
       void vid.play().catch(() => {});
       setIsMuted(false);
+      setNeedsManualPlay(false);
     } else {
       vid.muted = true;
       setIsMuted(true);
@@ -211,6 +198,7 @@ export function MStudiosBootloader({
     vid.muted = false;
     vid.volume = 1;
     setIsMuted(false);
+    setNeedsManualPlay(false);
     void vid.play().catch(() => {});
   };
 
@@ -315,17 +303,32 @@ export function MStudiosBootloader({
           M Studios Protected
         </div>
 
-        {/* Sound Status Pill */}
+        {/* Tap to Play centered fallback if browser blocked autoplay */}
+        {needsManualPlay && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleTapScreen();
+            }}
+            className="absolute inset-0 m-auto w-fit h-fit z-30 inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-white/20 border border-white/40 text-white text-sm font-medium backdrop-blur-xl hover:bg-white/30 shadow-2xl transition-all"
+          >
+            <Play className="w-4 h-4 fill-white" />
+            <span>Tap to Play Video</span>
+          </button>
+        )}
+
+        {/* Sound Toggle Pill */}
         <button
           type="button"
           onClick={handleToggleSound}
-          aria-label={isMuted ? 'Muted' : 'Sound On'}
+          aria-label={isMuted ? 'Enable video sound' : 'Mute video sound'}
           className="absolute bottom-6 right-5 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-black/70 border border-white/25 text-white text-xs font-medium backdrop-blur-md min-h-[42px] shadow-lg hover:bg-black/90 transition-transform active:scale-95"
         >
           {isMuted ? (
             <>
-              <VolumeX className="w-4 h-4 text-white/70" />
-              <span>Muted</span>
+              <VolumeX className="w-4 h-4 text-white/90" />
+              <span>Tap for Sound</span>
             </>
           ) : (
             <>
