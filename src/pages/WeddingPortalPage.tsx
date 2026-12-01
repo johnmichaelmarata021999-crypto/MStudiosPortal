@@ -283,13 +283,34 @@ export function WeddingPortalPage() {
             </motion.div>
           ) : (
             visibleLinks.map((link, idx) => (
-              <WeddingLinkCard
-                key={link.id}
-                link={link}
-                theme={portal.theme}
-                index={idx}
-                onTrackClick={handleLinkClick}
-              />
+              <React.Fragment key={link.id}>
+                {idx === 1 && (
+                  <div className="py-2.5 flex items-center justify-center gap-3">
+                    <div
+                      className="w-10 h-px"
+                      style={{ background: `linear-gradient(to right, transparent, ${palette.accent}88)` }}
+                      aria-hidden="true"
+                    />
+                    <span
+                      style={{ color: palette.accent }}
+                      className="font-brand-serif tracking-[0.24em] text-[11px] font-semibold uppercase"
+                    >
+                      Wedding Suppliers
+                    </span>
+                    <div
+                      className="w-10 h-px"
+                      style={{ background: `linear-gradient(to left, transparent, ${palette.accent}88)` }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                )}
+                <WeddingLinkCard
+                  link={link}
+                  theme={portal.theme}
+                  index={idx}
+                  onTrackClick={handleLinkClick}
+                />
+              </React.Fragment>
             ))
           )}
         </main>
