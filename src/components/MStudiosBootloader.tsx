@@ -1,5 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Play, Shield, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  Check,
+  Download,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Play,
+  Shield,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { BOOTLOADER_CONFIG } from '../utils/defaults';
 import { BootloaderFormat } from '../types/portal';
 import { useContentProtection } from '../utils/useContentProtection';
@@ -49,8 +60,13 @@ export function MStudiosBootloader({
   );
 
   const [isMuted, setIsMuted] = useState(false);
+  const [needsManualPlay, setNeedsManualPlay] = useState(false);
   const [replayNonce, setReplayNonce] = useState(0);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadSuccess, setDownloadSuccess] = useState(false);
+  const [isBrowserFullscreen, setIsBrowserFullscreen] = useState(false);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const completedRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const safetyTimerRef = useRef<number | null>(null);
@@ -58,6 +74,78 @@ export function MStudiosBootloader({
   const activeAsset =
     (assetUrl || '').trim() ||
     '/assets/aistudio/gemini_generated_video_3bc53f9e_8522c330.mp4';
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsBrowserFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
+  const toggleBrowserFullscreen = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const target = containerRef.current;
+    if (!target) return;
+    try {
+      if (!document.fullscreenElement) {
+        if (target.requestFullscreen) {
+          await target.requestFullscreen();
+        } else if ((target as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen) {
+          await (target as unknown as { webkitRequestFullscreen: () => Promise<void> }).webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      }
+    } catch (err) {
+      console.warn('Fullscreen toggle failed:', err);
+    }
+  };
+
+  const handleDownloadVideo = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (!activeAsset || downloading) return;
+    setDownloading(true);
+    setDownloadSuccess(false);
+    const filename = `mstudios_cinematic_intro_${Date.now()}.mp4`;
+
+    try {
+      const res = await fetch(activeAsset);
+      if (!res.ok) throw new Error('Fetch failed');
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(objectUrl);
+      setDownloadSuccess(true);
+      window.setTimeout(() => setDownloadSuccess(false), 2400);
+    } catch {
+      try {
+        const anchor = document.createElement('a');
+        anchor.href = activeAsset;
+        anchor.download = filename;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        setDownloadSuccess(true);
+        window.setTimeout(() => setDownloadSuccess(false), 2400);
+      } catch {
+        window.open(activeAsset, '_blank');
+      }
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const clearSafetyTimer = useCallback(() => {
     if (safetyTimerRef.current !== null) {
@@ -85,11 +173,12 @@ export function MStudiosBootloader({
     onComplete?.();
   }, [clearSafetyTimer, onComplete]);
 
-  // Support on-demand replay from Admin Preview buttons with sound always on
+  // Support on-demand replay from Admin Preview buttons with sound on
   useEffect(() => {
     if (forceReplay) return;
     const handleReplay = () => {
       completedRef.current = false;
+      setNeedsManualPlay(false);
       setIsMuted(false);
       setPhase('playing');
       setReplayNonce((n) => n + 1);
@@ -130,26 +219,13 @@ export function MStudiosBootloader({
     };
   }, [clearSafetyTimer, durationMs, fallbackTimeoutMs, finishSequence, phase, replayNonce, shouldRun]);
 
-  // Direct video element setup with sound always on (no muted start, full volume)
+  // Direct video element setup with sound always on
   const setVideoRef = useCallback((el: HTMLVideoElement | null) => {
     videoRef.current = el;
     if (el) {
       el.muted = false;
       el.defaultMuted = false;
       el.volume = 1;
-      el.removeAttribute('muted');
-
-      const ensureAudioActive = () => {
-        if (el) {
-          el.muted = false;
-          el.volume = 1;
-          if (el.paused) {
-            void el.play().catch(() => {});
-          }
-        }
-        setIsMuted(false);
-      };
-
       const playPromise = el.play();
       if (playPromise !== undefined) {
         playPromise
@@ -157,32 +233,29 @@ export function MStudiosBootloader({
             setIsMuted(false);
           })
           .catch(() => {
-            // If mobile OS requires an ambient gesture to unleash audio hardware,
-            // unlock and play at full volume on ANY first mobile touch, scroll, or pointer movement
-            const handleMobileWake = () => {
-              ensureAudioActive();
-              window.removeEventListener('touchstart', handleMobileWake, true);
-              window.removeEventListener('touchend', handleMobileWake, true);
-              window.removeEventListener('pointerdown', handleMobileWake, true);
-              window.removeEventListener('click', handleMobileWake, true);
-              window.removeEventListener('scroll', handleMobileWake, true);
-            };
-
-            window.addEventListener('touchstart', handleMobileWake, { capture: true, once: true });
-            window.addEventListener('touchend', handleMobileWake, { capture: true, once: true });
-            window.addEventListener('pointerdown', handleMobileWake, { capture: true, once: true });
-            window.addEventListener('click', handleMobileWake, { capture: true, once: true });
-            window.addEventListener('scroll', handleMobileWake, { capture: true, once: true });
-
-            // Ensure video is running smoothly
-            el.muted = false;
+            // If browser autoplay policy requires an initial gesture before unmuted audio,
+            // play video and unmute instantly on the very first touch/click anywhere on the screen
+            el.muted = true;
             void el.play().catch(() => {
-              el.muted = true;
-              void el.play().then(() => {
-                // Immediately unmute as soon as render loop begins
-                el.muted = false;
-              }).catch(() => {});
+              setNeedsManualPlay(true);
             });
+            const enableAudioOnFirstGesture = () => {
+              if (el) {
+                el.muted = false;
+                el.volume = 1;
+                void el.play().catch(() => {});
+              }
+              setIsMuted(false);
+              setNeedsManualPlay(false);
+              window.removeEventListener('pointerdown', enableAudioOnFirstGesture, true);
+              window.removeEventListener('touchstart', enableAudioOnFirstGesture, true);
+              window.removeEventListener('click', enableAudioOnFirstGesture, true);
+              window.removeEventListener('keydown', enableAudioOnFirstGesture, true);
+            };
+            window.addEventListener('pointerdown', enableAudioOnFirstGesture, { capture: true, once: true });
+            window.addEventListener('touchstart', enableAudioOnFirstGesture, { capture: true, once: true });
+            window.addEventListener('click', enableAudioOnFirstGesture, { capture: true, once: true });
+            window.addEventListener('keydown', enableAudioOnFirstGesture, { capture: true, once: true });
           });
       }
     }
@@ -198,6 +271,7 @@ export function MStudiosBootloader({
       vid.volume = 1;
       void vid.play().catch(() => {});
       setIsMuted(false);
+      setNeedsManualPlay(false);
     } else {
       vid.muted = true;
       setIsMuted(true);
@@ -211,6 +285,7 @@ export function MStudiosBootloader({
     vid.muted = false;
     vid.volume = 1;
     setIsMuted(false);
+    setNeedsManualPlay(false);
     void vid.play().catch(() => {});
   };
 
@@ -230,6 +305,7 @@ export function MStudiosBootloader({
 
   return (
     <div
+      ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-label="M Studios Opening Video"
@@ -248,19 +324,66 @@ export function MStudiosBootloader({
           </div>
         )}
 
-        {/* Skip / Close Button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            skipImmediately();
-          }}
-          aria-label={forceReplay ? 'Close bootloader preview' : 'Skip intro video'}
-          className="absolute top-5 right-5 z-30 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-black/70 border border-white/25 text-white text-xs font-medium backdrop-blur-md hover:bg-black/90 min-h-[40px] shadow-lg transition-transform active:scale-95"
+        {/* Top Control Bar with Download & Fullscreen */}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="absolute top-5 right-5 z-30 flex items-center gap-2"
         >
-          <X className="w-3.5 h-3.5" />
-          <span>{forceReplay ? 'Close Preview' : 'Skip Intro'}</span>
-        </button>
+          {/* Download Video Button */}
+          <button
+            type="button"
+            onClick={handleDownloadVideo}
+            disabled={downloading}
+            aria-label="Download Intro Video"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white text-[#09090B] hover:bg-white/90 text-xs font-semibold shadow-lg transition-all active:scale-95 min-h-[38px]"
+          >
+            {downloading ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#09090B]" />
+                <span>Saving...</span>
+              </>
+            ) : downloadSuccess ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Downloaded!</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-3.5 h-3.5 text-[#09090B]" />
+                <span>Download</span>
+              </>
+            )}
+          </button>
+
+          {/* Browser Fullscreen Toggle Button */}
+          <button
+            type="button"
+            onClick={toggleBrowserFullscreen}
+            aria-label={isBrowserFullscreen ? 'Exit Browser Fullscreen' : 'Browser Fullscreen'}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/70 border border-white/25 text-white hover:bg-black/90 shadow-lg transition-transform active:scale-95 min-h-[38px] min-w-[38px]"
+            title={isBrowserFullscreen ? 'Exit Browser Fullscreen' : 'Browser Fullscreen'}
+          >
+            {isBrowserFullscreen ? (
+              <Minimize2 className="w-4 h-4 text-white" />
+            ) : (
+              <Maximize2 className="w-4 h-4 text-white" />
+            )}
+          </button>
+
+          {/* Skip / Close Button */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              skipImmediately();
+            }}
+            aria-label={forceReplay ? 'Close bootloader preview' : 'Skip intro video'}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/70 border border-white/25 text-white text-xs font-medium backdrop-blur-md hover:bg-black/90 min-h-[38px] shadow-lg transition-transform active:scale-95"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>{forceReplay ? 'Close Preview' : 'Skip Intro'}</span>
+          </button>
+        </div>
 
         {/* Video Player */}
         <video
@@ -315,17 +438,32 @@ export function MStudiosBootloader({
           M Studios Protected
         </div>
 
-        {/* Sound Status Pill */}
+        {/* Tap to Play centered fallback if browser blocked autoplay */}
+        {needsManualPlay && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleTapScreen();
+            }}
+            className="absolute inset-0 m-auto w-fit h-fit z-30 inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-white/20 border border-white/40 text-white text-sm font-medium backdrop-blur-xl hover:bg-white/30 shadow-2xl transition-all"
+          >
+            <Play className="w-4 h-4 fill-white" />
+            <span>Tap to Play Video</span>
+          </button>
+        )}
+
+        {/* Sound Toggle Pill */}
         <button
           type="button"
           onClick={handleToggleSound}
-          aria-label={isMuted ? 'Muted' : 'Sound On'}
+          aria-label={isMuted ? 'Enable video sound' : 'Mute video sound'}
           className="absolute bottom-6 right-5 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-black/70 border border-white/25 text-white text-xs font-medium backdrop-blur-md min-h-[42px] shadow-lg hover:bg-black/90 transition-transform active:scale-95"
         >
           {isMuted ? (
             <>
-              <VolumeX className="w-4 h-4 text-white/70" />
-              <span>Muted</span>
+              <VolumeX className="w-4 h-4 text-white/90" />
+              <span>Tap for Sound</span>
             </>
           ) : (
             <>
