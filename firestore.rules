@@ -1,0 +1,297 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Security Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlugId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 64 && id.matches('^[a-z0-9-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'mstudiosdofficial@gmail.com',
+          'johnmichaelmarata021999@gmail.com'
+        ];
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints
+    // -------------------------------------------------------------------------
+    function isValidPortalState(data) {
+      return data.keys().hasAll([
+          'slug', 'businessName', 'brandTitle', 'tagline', 'bio',
+          'logoUrl', 'profileImageUrl', 'bannerUrl',
+          'locationText', 'locationMapUrl', 'studioHours',
+          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'businessName', 'brandTitle', 'tagline', 'bio',
+          'logoUrl', 'profileImageUrl', 'bannerUrl',
+          'locationText', 'locationMapUrl', 'studioHours',
+          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio',
+          'updatedBy', 'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9-]+$')
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 100
+        && data.brandTitle is string && data.brandTitle.size() >= 1 && data.brandTitle.size() <= 100
+        && data.tagline is string && data.tagline.size() <= 160
+        && data.bio is string && data.bio.size() <= 600
+        && data.logoUrl is string && data.logoUrl.size() <= 120000
+        && data.profileImageUrl is string && data.profileImageUrl.size() <= 120000
+        && data.bannerUrl is string && data.bannerUrl.size() <= 120000
+        && data.locationText is string && data.locationText.size() <= 240
+        && data.locationMapUrl is string && data.locationMapUrl.size() <= 1000
+        && data.studioHours is string && data.studioHours.size() <= 160
+        && data.appearance is map
+        && data.links is list && data.links.size() <= 30 && (data.links.size() == 0 || data.links[0] is map)
+        && data.socials is list && data.socials.size() <= 20 && (data.socials.size() == 0 || data.socials[0] is map)
+        && data.services is list && data.services.size() <= 20 && (data.services.size() == 0 || data.services[0] is map)
+        && data.promotions is list && data.promotions.size() <= 15 && (data.promotions.size() == 0 || data.promotions[0] is map)
+        && data.portfolio is list && data.portfolio.size() <= 50 && (data.portfolio.size() == 0 || data.portfolio[0] is map)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    function isValidWeddingPortal(data) {
+      return data.keys().hasAll([
+          'slug', 'coupleName', 'weddingDate', 'monogramText', 'monogramImageUrl',
+          'backdropImageUrl', 'welcomeMessage', 'footerText', 'isPublished', 'theme',
+          'links', 'photos', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'coupleName', 'weddingDate', 'monogramText', 'monogramImageUrl',
+          'backdropImageUrl', 'welcomeMessage', 'footerText', 'isPublished', 'theme',
+          'links', 'photos', 'updatedBy', 'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9-]+$')
+        && data.coupleName is string && data.coupleName.size() >= 1 && data.coupleName.size() <= 120
+        && data.weddingDate is string && data.weddingDate.size() >= 1 && data.weddingDate.size() <= 40
+        && data.monogramText is string && data.monogramText.size() <= 16
+        && data.monogramImageUrl is string && data.monogramImageUrl.size() <= 120000
+        && data.backdropImageUrl is string && data.backdropImageUrl.size() <= 120000
+        && data.welcomeMessage is string && data.welcomeMessage.size() <= 600
+        && data.footerText is string && data.footerText.size() <= 160
+        && data.isPublished is bool
+        && data.theme is map
+        && data.links is list && data.links.size() <= 40 && (data.links.size() == 0 || data.links[0] is map)
+        && data.photos is list && data.photos.size() <= 12 && (data.photos.size() == 0 || data.photos[0] is map)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.photoURL is string && data.photoURL.size() <= 1000
+        && data.role is string && data.role in ['administrator', 'client']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.grantedBy is string && data.grantedBy == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['type', 'targetId', 'targetLabel', 'dateKey', 'sessionHash', 'createdAt'])
+        && data.keys().hasOnly(['type', 'targetId', 'targetLabel', 'dateKey', 'sessionHash', 'createdAt'])
+        && data.type is string && data.type in ['page_view', 'link_click', 'service_click', 'portfolio_view']
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128
+        && data.targetLabel is string && data.targetLabel.size() <= 120
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.sessionHash is string && data.sessionHash.size() >= 4 && data.sessionHash.size() <= 64
+        && data.createdAt == request.time;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['name', 'email', 'serviceType', 'preferredDate', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'serviceType', 'preferredDate', 'message', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.serviceType is string && data.serviceType.size() <= 100
+        && data.preferredDate is string && data.preferredDate.size() <= 40
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 1000
+        && data.status is string && data.status in ['new', 'reviewed', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Startup connectivity health-check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Welcome/Studio configurations: 'published' is public, 'draft' is admin-only
+    match /portal_states/{stateId} {
+      allow get: if isValidId(stateId) && (stateId == 'published' || (stateId == 'draft' && isAdmin()));
+      allow create: if isValidId(stateId)
+        && stateId in ['published', 'draft']
+        && isValidPortalState(incoming())
+        && isAdmin();
+      allow update: if isValidId(stateId)
+        && stateId in ['published', 'draft']
+        && isValidPortalState(incoming())
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'businessName', 'brandTitle', 'tagline', 'bio',
+          'logoUrl', 'profileImageUrl', 'bannerUrl',
+          'locationText', 'locationMapUrl', 'studioHours',
+          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Published Wedding Client Portals (public single-doc get when published, admin full management)
+    match /wedding_portals/{portalId} {
+      allow get: if isValidSlugId(portalId) && (resource == null || existing().isPublished == true || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidSlugId(portalId)
+        && isAdmin()
+        && isValidWeddingPortal(incoming())
+        && incoming().slug == portalId;
+      allow update: if isValidSlugId(portalId)
+        && isAdmin()
+        && isValidWeddingPortal(incoming())
+        && incoming().slug == existing().slug
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'coupleName', 'weddingDate', 'monogramText', 'monogramImageUrl',
+          'backdropImageUrl', 'welcomeMessage', 'footerText', 'isPublished', 'theme',
+          'links', 'photos', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidSlugId(portalId) && isAdmin();
+    }
+
+    // Admin-only Wedding Portal Drafts
+    match /wedding_portals_drafts/{portalId} {
+      allow get: if isValidSlugId(portalId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidSlugId(portalId)
+        && isAdmin()
+        && isValidWeddingPortal(incoming())
+        && incoming().slug == portalId;
+      allow update: if isValidSlugId(portalId)
+        && isAdmin()
+        && isValidWeddingPortal(incoming())
+        && incoming().slug == existing().slug
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'coupleName', 'weddingDate', 'monogramText', 'monogramImageUrl',
+          'backdropImageUrl', 'welcomeMessage', 'footerText', 'isPublished', 'theme',
+          'links', 'photos', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidSlugId(portalId) && isAdmin();
+    }
+
+    // User profiles (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId) && incoming().role == 'client')
+          || (isOwner(userId) && isBootstrappedAdmin() && incoming().role == 'administrator')
+          || isAdmin()
+        );
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'role', 'updatedAt']))
+          || (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Trusted Admin Registry (managed exclusively by bootstrapped studio owner)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(userId) && isBootstrappedAdmin() && isValidAdminRecord(incoming()) && incoming().uid == userId;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isBootstrappedAdmin();
+    }
+
+    // Privacy-conscious anonymous analytics events
+    match /analytics_events/{eventId} {
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming());
+      allow update, delete: if false;
+    }
+
+    // Visitor booking / contact inquiries
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(inquiryId)
+        && isAdmin()
+        && isValidInquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+  }
+}

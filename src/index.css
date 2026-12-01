@@ -1,0 +1,205 @@
+@import "tailwindcss";
+
+:root {
+  --ms-canvas: #F4F4F6;
+  --ms-pure-white: #FFFFFF;
+  --ms-frosted-white: #FAFAFB;
+  --ms-silver-hairline: #D4D4D8;
+  --ms-zinc-muted: #52525B;
+  --ms-obsidian-black: #09090B;
+  --ms-wedding-ivory: #F8F3EB;
+  --ms-wedding-beige: #EDE2D1;
+  --ms-wedding-champagne: #E4D4BA;
+  --ms-wedding-gold: #9E8057;
+  --ms-wedding-brown: #36291F;
+  --ms-font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --ms-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+    background-color: var(--ms-canvas);
+    color: var(--ms-obsidian-black);
+    font-family: var(--ms-font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+/* Hardened Anti-Screenshot & Anti-Print Protection */
+@media print {
+  html,
+  body,
+  #root,
+  * {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
+}
+
+.ms-shield-protected {
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  user-select: none !important;
+}
+
+.font-brand-serif {
+  font-family: var(--ms-font-serif);
+}
+
+.font-ui-sans {
+  font-family: var(--ms-font-sans);
+}
+
+/* Monochrome Apple Glassmorphism Surface Helpers */
+.ms-glass-surface {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(250, 250, 251, 0.72) 55%,
+    rgba(244, 244, 246, 0.64) 100%
+  );
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(9, 9, 11, 0.05),
+    0 20px 44px -16px rgba(9, 9, 11, 0.16),
+    0 0 0 1px rgba(9, 9, 11, 0.08);
+}
+
+.ms-glass-button {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(244, 244, 246, 0.68) 100%
+  );
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(9, 9, 11, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 22px -10px rgba(9, 9, 11, 0.14);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease;
+}
+
+.ms-glass-button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(9, 9, 11, 0.24);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 12px 26px -10px rgba(9, 9, 11, 0.22);
+}
+
+.ms-glass-button:active {
+  transform: scale(0.98);
+}
+
+/* Monochrome White & Black Ambient Studio Canvas */
+.ms-ambient-canvas {
+  background-color: #F4F4F6;
+  background-image:
+    radial-gradient(at 14% 10%, rgba(255, 255, 255, 0.98) 0px, transparent 52%),
+    radial-gradient(at 88% 14%, rgba(9, 9, 11, 0.12) 0px, transparent 46%),
+    radial-gradient(at 48% 92%, rgba(24, 24, 27, 0.08) 0px, transparent 55%);
+}
+
+/* Luminous Romantic Ivory, Champagne & Warm Beige Wedding Glassmorphism Canvas */
+.ms-wedding-canvas {
+  background-color: #F5EFE4;
+  background-image:
+    radial-gradient(at 12% 8%, rgba(255, 254, 250, 0.98) 0px, transparent 48%),
+    radial-gradient(at 88% 14%, rgba(212, 185, 142, 0.36) 0px, transparent 46%),
+    radial-gradient(at 20% 72%, rgba(226, 206, 175, 0.34) 0px, transparent 52%),
+    radial-gradient(at 82% 88%, rgba(196, 166, 118, 0.24) 0px, transparent 50%);
+}
+
+.ms-wedding-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 253, 249, 0.72) 0%,
+    rgba(250, 244, 234, 0.56) 52%,
+    rgba(243, 233, 217, 0.48) 100%
+  );
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(175, 143, 98, 0.12),
+    0 0 0 1px rgba(196, 168, 122, 0.34),
+    0 24px 54px -20px rgba(54, 41, 31, 0.18);
+}
+
+.ms-wedding-link-card {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 253, 249, 0.74) 0%,
+    rgba(246, 238, 224, 0.56) 100%
+  );
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.94),
+    0 0 0 1px rgba(196, 168, 122, 0.34),
+    0 12px 28px -14px rgba(54, 41, 31, 0.14);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    background 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ms-wedding-link-card:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 254, 251, 0.86) 0%,
+    rgba(248, 240, 227, 0.7) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 0 0 1px rgba(158, 128, 87, 0.55),
+    0 18px 38px -14px rgba(54, 41, 31, 0.22);
+}
+
+.ms-wedding-link-card:active {
+  transform: scale(0.985);
+}
+
+/* Safe area helpers for iOS notch / home indicator */
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-glass-button,
+  .ms-wedding-link-card,
+  * {
+    scroll-behavior: auto !important;
+  }
+}

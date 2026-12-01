@@ -1,0 +1,8 @@
+{
+  "name": "M STUDIOS PORTAL",
+  "description": "CAPTURING MOMENTS. CREATING MEMORIES. A luxury Linktree-inspired digital business portal with Apple-inspired glassmorphism for M Studios.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

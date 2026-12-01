@@ -1,0 +1,60 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'mstudiosdofficial@gmail.com',
+          'johnmichaelmarata021999@gmail.com'
+        ];
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    function isValidPortalMediaUpload() {
+      return isValidImageUpload()
+        || (request.resource != null
+          && request.resource.size <= 50 * 1024 * 1024
+          && request.resource.contentType in ['video/mp4', 'video/webm']);
+    }
+
+    // Publicly readable studio media & portfolio uploads; admin-only writes
+    match /portal/{allPaths=**} {
+      allow read: if true;
+      allow write: if isBootstrappedAdmin() && isValidPortalMediaUpload();
+      allow delete: if isBootstrappedAdmin();
+    }
+
+    match /portfolio/{allPaths=**} {
+      allow read: if true;
+      allow write: if isBootstrappedAdmin() && isValidImageUpload();
+      allow delete: if isBootstrappedAdmin();
+    }
+
+    // Per-user avatar uploads
+    match /users/{userId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isVerified() && request.auth.uid == userId && isValidImageUpload();
+      allow delete: if isVerified() && (request.auth.uid == userId || isBootstrappedAdmin());
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
