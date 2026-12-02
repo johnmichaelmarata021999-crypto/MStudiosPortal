@@ -133,9 +133,9 @@ export const INITIAL_ARELLANO_CABALLAR_PORTAL: WeddingPortal = {
   photos: [],
 };
 
-export const LEGACY_BOOTLOADER_ASSET = '/assets/aistudio/gemini_generated_video_4b781a92_ee7df4e3.mp4';
-export const BOOTLOADER_ASSET = '/assets/aistudio/gemini_generated_video_3bc53f9e_8522c330.mp4';
-export const CURRENT_BOOTLOADER_VERSION = 2;
+export const LEGACY_BOOTLOADER_ASSET = '/assets/aistudio/gemini_generated_video_3bc53f9e_8522c330.mp4';
+export const BOOTLOADER_ASSET = '/assets/aistudio/gemini_generated_video_a1e0590f_6d38c463.mp4';
+export const CURRENT_BOOTLOADER_VERSION = 3;
 
 export const BOOTLOADER_CONFIG: {
   assetPath: string;

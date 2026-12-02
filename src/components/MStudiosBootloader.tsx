@@ -11,7 +11,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { BOOTLOADER_CONFIG } from '../utils/defaults';
+import { BOOTLOADER_ASSET, BOOTLOADER_CONFIG } from '../utils/defaults';
 import { BootloaderFormat } from '../types/portal';
 import { useContentProtection } from '../utils/useContentProtection';
 
@@ -73,7 +73,7 @@ export function MStudiosBootloader({
 
   const activeAsset =
     (assetUrl || '').trim() ||
-    '/assets/aistudio/gemini_generated_video_3bc53f9e_8522c330.mp4';
+    BOOTLOADER_CONFIG.assetPath;
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -404,8 +404,7 @@ export function MStudiosBootloader({
           }`}
         >
           <source src={activeAsset} type="video/mp4" />
-          <source src="/assets/aistudio/gemini_generated_video_3bc53f9e_8522c330.mp4" type="video/mp4" />
-          <source src="/uploads/bootloader/1796154645577_gemini_generated_video_3bc53f9e.mp4" type="video/mp4" />
+          <source src={BOOTLOADER_CONFIG.assetPath} type="video/mp4" />
         </video>
 
         {/* Anti-Screen Capture / Snipping Tool Privacy Veil */}
