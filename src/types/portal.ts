@@ -1,4 +1,5 @@
 import { ThemeId } from '../utils/themes';
+import { FooterFontId } from '../utils/fonts';
 
 export type ButtonStyleType =
   | 'standard-glass'
@@ -183,11 +184,10 @@ export interface AppearanceSettings {
   showFooter?: boolean;
   footerTitle?: string;
   footerTagline?: string;
+  footerTitleFont?: FooterFontId;
+  footerTaglineFont?: FooterFontId;
   footerShowTitle?: boolean;
   footerShowTagline?: boolean;
-  footerShowServices?: boolean;
-  footerShowPortfolio?: boolean;
-  footerShowShareQr?: boolean;
   bootloaderEnabled: boolean;
   bootloaderAsset: string;
   bootloaderFormat: BootloaderFormat;

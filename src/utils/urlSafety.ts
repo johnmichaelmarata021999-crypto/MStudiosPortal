@@ -1,6 +1,7 @@
 import { PortalState, StudioEvent } from '../types/portal';
 import { BRAND_COLORS, CURRENT_BOOTLOADER_VERSION } from './defaults';
 import { DEFAULT_THEME_ID, PORTAL_THEMES, ThemeId } from './themes';
+import { FooterFontId, VALID_FOOTER_FONT_IDS } from './fonts';
 
 const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 const VALID_THEME_IDS = new Set<string>(PORTAL_THEMES.map((t) => t.id));
@@ -144,11 +145,14 @@ export function sanitizePortalPayload(state: PortalState, updatedByUid: string) 
       showFooter: state.appearance.showFooter !== false,
       footerTitle: clampText((state.appearance.footerTitle || '').trim(), 100),
       footerTagline: clampText((state.appearance.footerTagline || '').trim(), 180),
+      footerTitleFont: (VALID_FOOTER_FONT_IDS.has(state.appearance.footerTitleFont || '')
+        ? state.appearance.footerTitleFont
+        : 'cormorant') as FooterFontId,
+      footerTaglineFont: (VALID_FOOTER_FONT_IDS.has(state.appearance.footerTaglineFont || '')
+        ? state.appearance.footerTaglineFont
+        : 'plus-jakarta') as FooterFontId,
       footerShowTitle: state.appearance.footerShowTitle !== false,
       footerShowTagline: state.appearance.footerShowTagline !== false,
-      footerShowServices: state.appearance.footerShowServices !== false,
-      footerShowPortfolio: state.appearance.footerShowPortfolio !== false,
-      footerShowShareQr: state.appearance.footerShowShareQr !== false,
       bootloaderEnabled: Boolean(state.appearance.bootloaderEnabled),
       bootloaderAsset: clampText((state.appearance.bootloaderAsset || '').trim(), 1000),
       bootloaderFormat: state.appearance.bootloaderFormat || 'mp4',

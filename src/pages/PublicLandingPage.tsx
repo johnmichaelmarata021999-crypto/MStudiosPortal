@@ -6,6 +6,7 @@ import { isFirebaseConfigured } from '../services/firebase';
 import { subscribePublishedPortal } from '../services/portalService';
 import { PortfolioItem, PortalLink, PortalState, SocialLink } from '../types/portal';
 import { INITIAL_PORTAL_STATE } from '../utils/defaults';
+import { getFooterFontOption } from '../utils/fonts';
 import { isValidHttpUrl, sanitizeExternalUrl } from '../utils/urlSafety';
 import { BookingContactModal } from '../components/BookingContactModal';
 import { GlassCard } from '../components/GlassCard';
@@ -428,53 +429,43 @@ export function PublicLandingPage() {
         )}
 
         {/* Quiet Customizable Footer */}
-        {portal.appearance.showFooter !== false && (
-          <footer className="pt-8 border-t border-[var(--theme-border)] text-center space-y-2">
-            {portal.appearance.footerShowTitle !== false && (
-              <div className="font-brand-serif text-[20px] font-semibold text-[var(--theme-text)] tracking-wide">
-                {portal.appearance.footerTitle?.trim() || portal.brandTitle || 'M Studios'}
-              </div>
-            )}
-            {portal.appearance.footerShowTagline !== false && (
-              <p className="text-[12.5px] tracking-[0.12em] text-[var(--theme-text-muted)] uppercase">
-                {portal.appearance.footerTagline?.trim() ||
-                  portal.tagline ||
-                  'Capturing moments. Creating memories.'}
-              </p>
-            )}
-            {(portal.appearance.footerShowServices !== false ||
-              portal.appearance.footerShowPortfolio !== false ||
-              portal.appearance.footerShowShareQr !== false) && (
-              <div className="pt-1 flex flex-wrap items-center justify-center gap-4 text-[14px] text-[var(--theme-text-muted)]">
-                {portal.appearance.footerShowServices !== false && (
-                  <Link
-                    to="/services"
-                    className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center"
+        {portal.appearance.showFooter !== false &&
+          (portal.appearance.footerShowTitle !== false ||
+            portal.appearance.footerShowTagline !== false) && (() => {
+            const titleFont = getFooterFontOption(portal.appearance.footerTitleFont, 'cormorant');
+            const taglineFont = getFooterFontOption(
+              portal.appearance.footerTaglineFont,
+              'plus-jakarta'
+            );
+            return (
+              <footer className="pt-8 border-t border-[var(--theme-border)] text-center space-y-2">
+                {portal.appearance.footerShowTitle !== false && (
+                  <div
+                    className="text-[17px] sm:text-[18px] font-semibold text-[var(--theme-text)]"
+                    style={{
+                      fontFamily: titleFont.family,
+                      letterSpacing: titleFont.letterSpacing,
+                    }}
                   >
-                    Services
-                  </Link>
+                    {portal.appearance.footerTitle?.trim() || portal.brandTitle || 'M Studios'}
+                  </div>
                 )}
-                {portal.appearance.footerShowPortfolio !== false && (
-                  <Link
-                    to="/portfolio"
-                    className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center"
+                {portal.appearance.footerShowTagline !== false && (
+                  <p
+                    className="text-[12.5px] text-[var(--theme-text-muted)] uppercase"
+                    style={{
+                      fontFamily: taglineFont.family,
+                      letterSpacing: taglineFont.letterSpacing || '0.12em',
+                    }}
                   >
-                    Portfolio
-                  </Link>
+                    {portal.appearance.footerTagline?.trim() ||
+                      portal.tagline ||
+                      'Capturing moments. Creating memories.'}
+                  </p>
                 )}
-                {portal.appearance.footerShowShareQr !== false && (
-                  <button
-                    type="button"
-                    onClick={() => setShareOpen(true)}
-                    className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center"
-                  >
-                    Share QR
-                  </button>
-                )}
-              </div>
-            )}
-          </footer>
-        )}
+              </footer>
+            );
+          })()}
       </main>
 
       <BookingContactModal

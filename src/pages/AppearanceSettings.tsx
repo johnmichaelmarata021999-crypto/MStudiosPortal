@@ -6,6 +6,7 @@ import {
   ButtonStyleType,
 } from '../types/portal';
 import { applyThemeToDocument, DEFAULT_THEME_ID, getThemeById, ThemeId } from '../utils/themes';
+import { FOOTER_FONT_OPTIONS, FooterFontId } from '../utils/fonts';
 import { GlassCard } from '../components/GlassCard';
 import { ThemePicker } from '../components/ThemePicker';
 
@@ -264,7 +265,7 @@ export function AppearanceSettings({
               Footer
             </h2>
             <p className="text-[14px] text-[var(--theme-text-muted)]">
-              Edit the bottom text and links, or turn off the footer completely.
+              Edit the bottom text and choose modern fonts, or turn off the footer completely.
             </p>
           </div>
           <label className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] text-[14px] font-semibold text-[var(--theme-text)] cursor-pointer min-h-[44px]">
@@ -279,7 +280,7 @@ export function AppearanceSettings({
         </div>
 
         {appearance.showFooter !== false && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -334,33 +335,107 @@ export function AppearanceSettings({
               </div>
             </div>
 
-            <div>
-              <label className="block text-[14px] font-semibold text-[var(--theme-text)] mb-2">
-                Footer Links
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {(
-                  [
-                    ['footerShowServices', 'Services'],
-                    ['footerShowPortfolio', 'Portfolio'],
-                    ['footerShowShareQr', 'Share QR'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label
-                    key={key}
-                    className="flex items-center gap-2.5 p-3.5 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] text-[14px] text-[var(--theme-text)] cursor-pointer min-h-[46px]"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={appearance[key] !== false}
-                      onChange={(e) => update({ [key]: e.target.checked })}
-                      className="w-4 h-4"
-                    />
-                    <span>{label}</span>
+            {appearance.footerShowTitle !== false && (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-[13.5px] font-semibold text-[var(--theme-text)]">
+                    Footer Title Font
                   </label>
-                ))}
+                  <span className="text-[12px] text-[var(--theme-text-muted)]">
+                    8 modern &amp; trending styles
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {FOOTER_FONT_OPTIONS.map((font) => {
+                    const active = (appearance.footerTitleFont || 'cormorant') === font.id;
+                    return (
+                      <button
+                        key={font.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => update({ footerTitleFont: font.id as FooterFontId })}
+                        className={`px-3 py-2.5 rounded-xl border text-left transition-colors min-h-[60px] ${
+                          active
+                            ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-text)] border-[var(--theme-accent)]'
+                            : 'bg-[var(--theme-bg)] text-[var(--theme-text)] border-[var(--theme-border)] hover:border-[var(--theme-accent)]'
+                        }`}
+                      >
+                        <div
+                          className="text-[20px] font-semibold leading-none"
+                          style={{
+                            fontFamily: font.family,
+                            letterSpacing: font.letterSpacing,
+                          }}
+                        >
+                          Aa
+                        </div>
+                        <div className="text-[11.5px] font-semibold mt-1 truncate">
+                          {font.label}
+                        </div>
+                        <div
+                          className={`text-[10px] truncate ${
+                            active ? 'opacity-80' : 'text-[var(--theme-text-muted)]'
+                          }`}
+                        >
+                          {font.styleTag}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
+
+            {appearance.footerShowTagline !== false && (
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-[13.5px] font-semibold text-[var(--theme-text)]">
+                    Footer Tagline Font
+                  </label>
+                  <span className="text-[12px] text-[var(--theme-text-muted)]">
+                    8 modern &amp; trending styles
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {FOOTER_FONT_OPTIONS.map((font) => {
+                    const active = (appearance.footerTaglineFont || 'plus-jakarta') === font.id;
+                    return (
+                      <button
+                        key={font.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => update({ footerTaglineFont: font.id as FooterFontId })}
+                        className={`px-3 py-2.5 rounded-xl border text-left transition-colors min-h-[60px] ${
+                          active
+                            ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-text)] border-[var(--theme-accent)]'
+                            : 'bg-[var(--theme-bg)] text-[var(--theme-text)] border-[var(--theme-border)] hover:border-[var(--theme-accent)]'
+                        }`}
+                      >
+                        <div
+                          className="text-[20px] font-semibold leading-none"
+                          style={{
+                            fontFamily: font.family,
+                            letterSpacing: font.letterSpacing,
+                          }}
+                        >
+                          Aa
+                        </div>
+                        <div className="text-[11.5px] font-semibold mt-1 truncate">
+                          {font.label}
+                        </div>
+                        <div
+                          className={`text-[10px] truncate ${
+                            active ? 'opacity-80' : 'text-[var(--theme-text-muted)]'
+                          }`}
+                        >
+                          {font.styleTag}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </GlassCard>

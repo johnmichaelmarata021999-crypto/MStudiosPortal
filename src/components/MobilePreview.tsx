@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Camera, Monitor, Smartphone } from 'lucide-react';
 import { PortalState } from '../types/portal';
 import { getThemeInlineStyle } from '../utils/themes';
+import { getFooterFontOption } from '../utils/fonts';
 import { ProfileHeader } from './ProfileHeader';
 import { SocialIcons } from './SocialIcons';
 import { LinkButton } from './LinkButton';
@@ -199,31 +200,43 @@ export function MobilePreview({ draft }: MobilePreviewProps) {
               )}
             </div>
           )}
-          {draft.appearance.showFooter !== false && (
-            <footer className="pt-6 border-t border-[var(--theme-border)] text-center space-y-1.5">
-              {draft.appearance.footerShowTitle !== false && (
-                <div className="font-brand-serif text-[16px] font-semibold text-[var(--theme-text)] tracking-wide">
-                  {draft.appearance.footerTitle?.trim() || draft.brandTitle || 'M Studios'}
-                </div>
-              )}
-              {draft.appearance.footerShowTagline !== false && (
-                <p className="text-[10.5px] tracking-[0.12em] text-[var(--theme-text-muted)] uppercase">
-                  {draft.appearance.footerTagline?.trim() ||
-                    draft.tagline ||
-                    'Capturing moments. Creating memories.'}
-                </p>
-              )}
-              {(draft.appearance.footerShowServices !== false ||
-                draft.appearance.footerShowPortfolio !== false ||
-                draft.appearance.footerShowShareQr !== false) && (
-                <div className="pt-1 flex flex-wrap items-center justify-center gap-3 text-[11.5px] text-[var(--theme-text-muted)]">
-                  {draft.appearance.footerShowServices !== false && <span>Services</span>}
-                  {draft.appearance.footerShowPortfolio !== false && <span>Portfolio</span>}
-                  {draft.appearance.footerShowShareQr !== false && <span>Share QR</span>}
-                </div>
-              )}
-            </footer>
-          )}
+          {draft.appearance.showFooter !== false &&
+            (draft.appearance.footerShowTitle !== false ||
+              draft.appearance.footerShowTagline !== false) && (() => {
+              const titleFont = getFooterFontOption(draft.appearance.footerTitleFont, 'cormorant');
+              const taglineFont = getFooterFontOption(
+                draft.appearance.footerTaglineFont,
+                'plus-jakarta'
+              );
+              return (
+                <footer className="pt-6 border-t border-[var(--theme-border)] text-center space-y-1.5">
+                  {draft.appearance.footerShowTitle !== false && (
+                    <div
+                      className="text-[14px] font-semibold text-[var(--theme-text)]"
+                      style={{
+                        fontFamily: titleFont.family,
+                        letterSpacing: titleFont.letterSpacing,
+                      }}
+                    >
+                      {draft.appearance.footerTitle?.trim() || draft.brandTitle || 'M Studios'}
+                    </div>
+                  )}
+                  {draft.appearance.footerShowTagline !== false && (
+                    <p
+                      className="text-[10.5px] text-[var(--theme-text-muted)] uppercase"
+                      style={{
+                        fontFamily: taglineFont.family,
+                        letterSpacing: taglineFont.letterSpacing || '0.12em',
+                      }}
+                    >
+                      {draft.appearance.footerTagline?.trim() ||
+                        draft.tagline ||
+                        'Capturing moments. Creating memories.'}
+                    </p>
+                  )}
+                </footer>
+              );
+            })()}
         </div>
       </div>
     </div>
