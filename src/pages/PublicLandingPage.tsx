@@ -166,7 +166,7 @@ export function PublicLandingPage() {
       }
     >
       {/* Quiet Top-Right Share Control */}
-      <div className="max-w-[440px] mx-auto px-4 pt-safe flex items-center justify-end">
+      <div className="max-w-[440px] mx-auto px-4 pt-4 pb-1 flex items-center justify-end">
         <button
           type="button"
           onClick={() => setShareOpen(true)}
