@@ -23,9 +23,9 @@ export function getPortfolioMediaType(item: PortfolioItem): 'photo' | 'film' {
 
 export function getAlbumPhotos(item: PortfolioItem): string[] {
   const list = Array.isArray(item.photos)
-    ? item.photos.map((u) => (u || '').trim()).filter(Boolean)
+    ? item.photos.map((u) => resolvePortfolioAssetUrl((u || '').trim())).filter(Boolean)
     : [];
-  const cover = (item.imageUrl || '').trim();
+  const cover = resolvePortfolioAssetUrl((item.imageUrl || '').trim());
   if (list.length > 0) {
     return list.slice(0, MAX_ALBUM_PHOTOS);
   }
@@ -193,16 +193,58 @@ export function parseFilmSource(rawUrl?: string): ParsedFilmSource | null {
   }
 }
 
+export function extractYouTubeIdString(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  try {
+    const safe = sanitizeExternalUrl(rawUrl);
+    if (!safe || safe === '#') return null;
+    const parsed = new URL(safe);
+    const yt = extractYouTubeId(parsed);
+    return yt?.id || null;
+  } catch {
+    return null;
+  }
+}
+
+export function getYouTubeThumbnailUrl(
+  rawUrl?: string,
+  quality: 'maxres' | 'hq' = 'maxres'
+): string | null {
+  const id = extractYouTubeIdString(rawUrl);
+  if (!id) return null;
+  const fileName = quality === 'maxres' ? 'maxresdefault.jpg' : 'hqdefault.jpg';
+  return `https://img.youtube.com/vi/${encodeURIComponent(id)}/${fileName}`;
+}
+
+export function resolvePortfolioAssetUrl(url?: string): string {
+  const trimmed = (url || '').trim();
+  if (!trimmed) return '';
+  // Normalize legacy container-local /uploads/portfolio/ to permanent static /assets/portfolio/
+  if (trimmed.startsWith('/uploads/portfolio/')) {
+    return trimmed.replace(/^\/uploads\/portfolio\//, '/assets/portfolio/');
+  }
+  return trimmed;
+}
+
 export function getPortfolioThumbnailUrl(item: PortfolioItem): string {
-  const cover = (item.imageUrl || '').trim();
-  if (cover) return cover;
-  if (getPortfolioMediaType(item) === 'film') {
+  const isFilm = getPortfolioMediaType(item) === 'film';
+  const cover = resolvePortfolioAssetUrl(item.imageUrl);
+
+  if (isFilm) {
+    const ytThumb = getYouTubeThumbnailUrl(item.videoUrl, 'maxres');
+    // If cover is set to a permanent cloud URL or valid static asset, use it; otherwise use YouTube CDN thumbnail
+    if (cover && !cover.includes('/uploads/')) {
+      return cover;
+    }
+    if (ytThumb) return ytThumb;
     const parsed = parseFilmSource(item.videoUrl);
     if (parsed?.previewThumb) return parsed.previewThumb;
-    return '';
+    return cover || '';
   }
+
+  if (cover) return cover;
   const album = getAlbumPhotos(item);
-  return album[0] || '';
+  return resolvePortfolioAssetUrl(album[0]) || '';
 }
 
 export function isGenericPortfolioTitle(title?: string): boolean {

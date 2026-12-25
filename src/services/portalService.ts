@@ -18,6 +18,7 @@ import { InquirySubmission, PortalState } from '../types/portal';
 import { INITIAL_PORTAL_STATE } from '../utils/defaults';
 import { savePublishedPortalCache, saveThemeCache } from '../utils/themes';
 import { clampText, sanitizePortalPayload } from '../utils/urlSafety';
+import { resolvePortfolioAssetUrl } from '../utils/portfolioMedia';
 import {
   db,
   handleFirestoreError,
@@ -32,6 +33,20 @@ function mergeWithDefaults(raw: Partial<PortalState> | undefined): PortalState {
     ...(raw.appearance || {}),
   };
 
+  const rawPortfolio = Array.isArray(raw.portfolio) ? raw.portfolio : INITIAL_PORTAL_STATE.portfolio;
+  const normalizedPortfolio = rawPortfolio.map((item) => {
+    const normalizedPhotos = Array.isArray(item.photos)
+      ? item.photos.map((p) => resolvePortfolioAssetUrl(p)).filter(Boolean)
+      : undefined;
+    const normalizedImageUrl = resolvePortfolioAssetUrl(item.imageUrl);
+    return {
+      ...item,
+      imageUrl: normalizedImageUrl || item.imageUrl,
+      ...(normalizedPhotos && normalizedPhotos.length > 0 ? { photos: normalizedPhotos } : {}),
+      visible: item.visible !== false,
+    };
+  });
+
   return {
     ...INITIAL_PORTAL_STATE,
     ...raw,
@@ -40,9 +55,7 @@ function mergeWithDefaults(raw: Partial<PortalState> | undefined): PortalState {
     socials: Array.isArray(raw.socials) && raw.socials.length > 0 ? raw.socials : INITIAL_PORTAL_STATE.socials,
     services: Array.isArray(raw.services) && raw.services.length > 0 ? raw.services : INITIAL_PORTAL_STATE.services,
     promotions: Array.isArray(raw.promotions) ? raw.promotions : INITIAL_PORTAL_STATE.promotions,
-    portfolio: Array.isArray(raw.portfolio)
-      ? raw.portfolio.map((item) => ({ ...item, visible: item.visible !== false }))
-      : INITIAL_PORTAL_STATE.portfolio,
+    portfolio: normalizedPortfolio,
     reviews: Array.isArray(raw.reviews)
       ? raw.reviews.map((rev) => ({ ...rev, visible: rev.visible !== false }))
       : INITIAL_PORTAL_STATE.reviews,

@@ -356,9 +356,6 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
-    app.use(['/uploads', '/assets'], (_req, res) => {
-      res.status(404).end();
-    });
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });

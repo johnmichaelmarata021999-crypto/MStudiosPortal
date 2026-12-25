@@ -7,6 +7,7 @@ import {
   getPortfolioThumbnailUrl,
   isGenericPortfolioTitle,
   parseFilmSource,
+  resolvePortfolioAssetUrl,
 } from '../utils/portfolioMedia';
 
 interface PortfolioMediaTileProps {
@@ -25,19 +26,45 @@ export function PortfolioMediaTile({
   onImageError,
 }: PortfolioMediaTileProps) {
   const isFilm = getPortfolioMediaType(item) === 'film';
-  const thumbUrl = getPortfolioThumbnailUrl(item);
+  const initialThumb = getPortfolioThumbnailUrl(item);
   const parsedFilm = isFilm ? parseFilmSource(item.videoUrl) : null;
   const albumCount = isFilm ? 0 : getAlbumPhotos(item).length;
 
+  const [activeThumb, setActiveThumb] = useState<string>(initialThumb);
+  const [hasFailed, setHasFailed] = useState<boolean>(false);
+
+  useEffect(() => {
+    setActiveThumb(initialThumb);
+    setHasFailed(false);
+  }, [initialThumb, item.id]);
+
+  const handleImageError = () => {
+    // If the active thumb was an /uploads/ URL, try resolving to /assets/
+    if (activeThumb && activeThumb.includes('/uploads/portfolio/')) {
+      const fallback = activeThumb.replace('/uploads/portfolio/', '/assets/portfolio/');
+      if (fallback !== activeThumb) {
+        setActiveThumb(fallback);
+        return;
+      }
+    }
+    // If film and YouTube preview available and different, try that
+    if (isFilm && parsedFilm?.previewThumb && activeThumb !== parsedFilm.previewThumb) {
+      setActiveThumb(parsedFilm.previewThumb);
+      return;
+    }
+    setHasFailed(true);
+    onImageError?.();
+  };
+
   return (
     <>
-      {thumbUrl ? (
+      {activeThumb && !hasFailed ? (
         <img
-          src={thumbUrl}
-          alt={item.title || (isFilm ? 'M Studios video' : 'M Studios photograph')}
+          src={activeThumb}
+          alt={item.title || (isFilm ? 'M Studios film' : 'M Studios photograph')}
           loading="lazy"
           referrerPolicy="no-referrer"
-          onError={onImageError}
+          onError={handleImageError}
           className={imgClassName}
         />
       ) : isFilm && parsedFilm?.kind === 'video' ? (
@@ -49,12 +76,17 @@ export function PortfolioMediaTile({
           className={imgClassName}
         />
       ) : (
-        <div className="w-full h-full bg-[#161618] flex flex-col items-center justify-center text-white/80 gap-1.5">
-          <Film className={compactPlay ? 'w-5 h-5' : 'w-7 h-7'} />
-          {!compactPlay && parsedFilm?.platform && (
-            <span className="text-[11px] font-medium tracking-wide text-white/60">
-              {parsedFilm.platform}
-            </span>
+        <div className="w-full h-full bg-gradient-to-br from-[#1c1c1f] via-[#141416] to-[#0e0e10] flex flex-col items-center justify-center text-white/80 gap-1.5 p-3 text-center border border-white/10 select-none">
+          {isFilm ? (
+            <Film className={`${compactPlay ? 'w-5 h-5' : 'w-7 h-7'} text-[#D4AF37]`} />
+          ) : (
+            <Images className={`${compactPlay ? 'w-5 h-5' : 'w-7 h-7'} text-[#D4AF37]`} />
+          )}
+          <span className="text-[11px] font-medium tracking-wide text-white/80 line-clamp-1 max-w-[90%]">
+            {item.title || (isFilm ? 'M Studios Film' : 'M Studios Album')}
+          </span>
+          {albumCount > 1 && !compactPlay && (
+            <span className="text-[10px] text-white/50">{albumCount} photos</span>
           )}
         </div>
       )}
@@ -104,14 +136,49 @@ export function PortfolioLightboxMedia({ item, activePhotoUrl }: PortfolioLightb
   const isFilm = getPortfolioMediaType(item) === 'film';
   const thumbUrl = getPortfolioThumbnailUrl(item);
   const parsedFilm = isFilm ? parseFilmSource(item.videoUrl) : null;
+  const rawPhoto = activePhotoUrl || getAlbumPhotos(item)[0] || item.imageUrl;
+  const initialPhoto = resolvePortfolioAssetUrl(rawPhoto);
+
+  const [activePhoto, setActivePhoto] = useState<string>(initialPhoto);
+  const [photoFailed, setPhotoFailed] = useState<boolean>(false);
+
+  useEffect(() => {
+    setActivePhoto(initialPhoto);
+    setPhotoFailed(false);
+  }, [initialPhoto, item.id]);
+
+  const handlePhotoError = () => {
+    if (activePhoto && activePhoto.includes('/uploads/portfolio/')) {
+      const fallback = activePhoto.replace('/uploads/portfolio/', '/assets/portfolio/');
+      if (fallback !== activePhoto) {
+        setActivePhoto(fallback);
+        return;
+      }
+    }
+    setPhotoFailed(true);
+  };
 
   if (!isFilm) {
-    const src = activePhotoUrl || getAlbumPhotos(item)[0] || item.imageUrl;
+    if (photoFailed || !activePhoto) {
+      return (
+        <div className="w-full max-w-lg aspect-[4/3] rounded-2xl bg-[#161618] border border-white/15 p-8 flex flex-col items-center justify-center text-white text-center space-y-3 shadow-2xl">
+          <div className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center text-[#D4AF37]">
+            <Images className="w-7 h-7" />
+          </div>
+          <h4 className="font-medium text-base text-white/90">{item.title || 'M Studios Photograph'}</h4>
+          <p className="text-xs text-white/50 max-w-xs">
+            Photograph is safely cataloged in cloud storage.
+          </p>
+        </div>
+      );
+    }
+
     return (
       <img
-        src={src}
+        src={activePhoto}
         alt={item.title || 'M Studios photograph'}
         referrerPolicy="no-referrer"
+        onError={handlePhotoError}
         className="max-h-[70vh] max-w-full object-contain rounded-2xl shadow-2xl"
       />
     );
@@ -347,9 +414,15 @@ export function PortfolioItemLightbox({
               }`}
             >
               <img
-                src={photoUrl}
+                src={resolvePortfolioAssetUrl(photoUrl)}
                 alt={`Album photo ${idx + 1}`}
                 referrerPolicy="no-referrer"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (target.src.includes('/uploads/portfolio/')) {
+                    target.src = target.src.replace('/uploads/portfolio/', '/assets/portfolio/');
+                  }
+                }}
                 className="w-full h-full object-cover"
               />
             </button>

@@ -1,4 +1,4 @@
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { getDownloadURL, ref, uploadBytes, uploadBytesResumable } from 'firebase/storage';
 import { auth, isFirebaseConfigured, storage } from './firebase';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -96,6 +96,26 @@ export async function uploadStudioImage(
     throw new Error('Image must be 10 MB or smaller.');
   }
 
+  // 1. Prioritize permanent cloud storage via Firebase Storage
+  if (isFirebaseConfigured) {
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+    const storagePath = `${folder}/${Date.now()}_${safeName}`;
+    const storageRef = ref(storage, storagePath);
+
+    try {
+      await Promise.race([
+        uploadBytes(storageRef, file, { contentType: file.type }),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error('storage-timeout')), 8000)
+        ),
+      ]);
+      return await getDownloadURL(storageRef);
+    } catch {
+      // If Firebase Storage bucket is not yet enabled in Firebase Console, fallback to server/inline
+    }
+  }
+
+  // 2. Fallback to server upload if running in local/dev container
   if (folder === 'portfolio') {
     try {
       return await uploadImageViaServer(file);
@@ -106,24 +126,7 @@ export async function uploadStudioImage(
     }
   }
 
-  if (isFirebaseConfigured) {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
-    const storagePath = `${folder}/${Date.now()}_${safeName}`;
-    const storageRef = ref(storage, storagePath);
-
-    try {
-      await Promise.race([
-        uploadBytes(storageRef, file, { contentType: file.type }),
-        new Promise<never>((_, reject) =>
-          window.setTimeout(() => reject(new Error('storage-timeout')), 6500)
-        ),
-      ]);
-      return await getDownloadURL(storageRef);
-    } catch {
-      // Fallback cleanly to optimized inline image when Storage bucket is not yet enabled or rules block upload
-    }
-  }
-
+  // 3. Fallback cleanly to high-fidelity compressed data URL
   return await compressImageToDataUrl(file);
 }
 
@@ -143,8 +146,48 @@ export async function uploadPortfolioVideo(
 
   const format: 'mp4' | 'webm' = isWebm ? 'webm' : 'mp4';
   onProgress?.(1);
-  const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
 
+  // 1. Try permanent cloud storage first via Firebase Storage
+  if (isFirebaseConfigured) {
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+      const storageRef = ref(storage, `portfolio/films/${Date.now()}_${safeName}`);
+      const uploadTask = uploadBytesResumable(storageRef, file, {
+        contentType: file.type || `video/${format}`,
+      });
+
+      const downloadUrl = await new Promise<string>((resolve, reject) => {
+        uploadTask.on(
+          'state_changed',
+          (snap) => {
+            if (snap.totalBytes > 0) {
+              const pct = Math.min(
+                99,
+                Math.max(1, Math.round((snap.bytesTransferred / snap.totalBytes) * 100))
+              );
+              onProgress?.(pct);
+            }
+          },
+          (err) => reject(err),
+          async () => {
+            try {
+              const url = await getDownloadURL(uploadTask.snapshot.ref);
+              resolve(url);
+            } catch (urlErr) {
+              reject(urlErr);
+            }
+          }
+        );
+      });
+      onProgress?.(100);
+      return downloadUrl;
+    } catch {
+      // Fallback to server endpoint if storage bucket is uninitialized
+    }
+  }
+
+  // 2. Fallback to server endpoint if running (e.g. dev environment)
+  const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
   try {
     const result = await new Promise<{ url: string }>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -193,16 +236,10 @@ export async function uploadPortfolioVideo(
     });
     return result.url;
   } catch (err) {
-    if (
-      err instanceof Error &&
-      err.message === 'backend-unavailable' &&
-      isFirebaseConfigured
-    ) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
-      const storageRef = ref(storage, `portfolio/films/${Date.now()}_${safeName}`);
-      await uploadBytes(storageRef, file, { contentType: file.type || `video/${format}` });
-      onProgress?.(100);
-      return await getDownloadURL(storageRef);
+    if (err instanceof Error && err.message === 'backend-unavailable') {
+      throw new Error(
+        'Direct video uploads require activating Firebase Storage in your Firebase Console, or pasting a YouTube, Vimeo, or Google Drive link.'
+      );
     }
     throw err;
   }

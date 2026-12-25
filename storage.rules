@@ -41,7 +41,7 @@ service firebase.storage {
 
     match /portfolio/{allPaths=**} {
       allow read: if true;
-      allow write: if isBootstrappedAdmin() && isValidImageUpload();
+      allow write: if isBootstrappedAdmin() && isValidPortalMediaUpload();
       allow delete: if isBootstrappedAdmin();
     }
 
