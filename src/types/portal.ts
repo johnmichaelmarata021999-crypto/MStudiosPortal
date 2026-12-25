@@ -52,8 +52,6 @@ export type SocialPlatform =
 
 export type UserRole = 'administrator';
 
-export type BootloaderFormat = 'mp4' | 'webm' | 'gif' | 'lottie';
-
 export type EventCategory = 'Wedding' | 'Birthday' | 'Portrait' | 'Couple' | 'Family' | 'Event';
 
 export type EventDeliveryStatus = 'Preparing' | 'In Progress' | 'Partially Delivered' | 'Delivered';
@@ -158,9 +156,25 @@ export interface PortfolioItem {
   id: string;
   title: string;
   category: string;
+  mediaType?: 'photo' | 'film';
   imageUrl: string;
+  photos?: string[];
+  videoUrl?: string;
   aspectRatio: 'portrait' | 'landscape' | 'square';
   caption: string;
+  visible: boolean;
+  order: number;
+}
+
+export interface ClientReview {
+  id: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl?: string;
+  serviceType: string;
+  rating: number;
+  quote: string;
+  eventDate: string;
   visible: boolean;
   order: number;
 }
@@ -188,11 +202,6 @@ export interface AppearanceSettings {
   footerTaglineFont?: FooterFontId;
   footerShowTitle?: boolean;
   footerShowTagline?: boolean;
-  bootloaderEnabled: boolean;
-  bootloaderAsset: string;
-  bootloaderFormat: BootloaderFormat;
-  bootloaderDurationMs: number;
-  bootloaderVersion?: number;
 }
 
 export interface PortalState {
@@ -213,6 +222,7 @@ export interface PortalState {
   services: PhotographyService[];
   promotions: PromotionItem[];
   portfolio: PortfolioItem[];
+  reviews: ClientReview[];
   updatedBy?: string;
   updatedAt?: unknown;
 }

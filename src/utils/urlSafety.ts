@@ -1,5 +1,5 @@
 import { PortalState, StudioEvent } from '../types/portal';
-import { BRAND_COLORS, CURRENT_BOOTLOADER_VERSION } from './defaults';
+import { BRAND_COLORS } from './defaults';
 import { DEFAULT_THEME_ID, PORTAL_THEMES, ThemeId } from './themes';
 import { FooterFontId, VALID_FOOTER_FONT_IDS } from './fonts';
 
@@ -78,6 +78,21 @@ export function clampText(value: string, maxLength: number): string {
   return (value ?? '').toString().slice(0, maxLength);
 }
 
+export function formatMaskedReviewerName(firstName?: string, lastName?: string): string {
+  const first = (firstName || '').trim();
+  const last = (lastName || '').trim();
+  if (!first && !last) return 'Client ********';
+  if (!last) {
+    // If someone typed "First Last" into firstName, still mask the second word onward
+    const parts = first.split(/\s+/).filter(Boolean);
+    if (parts.length > 1) {
+      return `${parts[0]} ********`;
+    }
+    return first;
+  }
+  return `${first || 'Client'} ********`;
+}
+
 export function normalizeSlug(value: string): string {
   const cleaned = value
     .toLowerCase()
@@ -153,14 +168,6 @@ export function sanitizePortalPayload(state: PortalState, updatedByUid: string) 
         : 'plus-jakarta') as FooterFontId,
       footerShowTitle: state.appearance.footerShowTitle !== false,
       footerShowTagline: state.appearance.footerShowTagline !== false,
-      bootloaderEnabled: Boolean(state.appearance.bootloaderEnabled),
-      bootloaderAsset: clampText((state.appearance.bootloaderAsset || '').trim(), 1000),
-      bootloaderFormat: state.appearance.bootloaderFormat || 'mp4',
-      bootloaderDurationMs: Math.min(
-        20000,
-        Math.max(800, Number(state.appearance.bootloaderDurationMs) || 10500)
-      ),
-      bootloaderVersion: CURRENT_BOOTLOADER_VERSION,
     },
     links: (state.links || []).slice(0, 30).map((item, idx) => {
       const isLegacyRunning = (item.animation as string) === 'running-light';
@@ -220,14 +227,38 @@ export function sanitizePortalPayload(state: PortalState, updatedByUid: string) 
       startDate: clampText(item.startDate || '', 20),
       endDate: clampText(item.endDate || '', 20),
     })),
-    portfolio: (state.portfolio || []).slice(0, 50).map((item, idx) => ({
-      id: clampText(item.id || `port-${idx}`, 64),
-      title: clampText(item.title, 100),
-      category: clampText(item.category, 60),
-      imageUrl: sanitizeImageUrl(item.imageUrl || '', 120000),
-      aspectRatio: item.aspectRatio || 'portrait',
-      caption: clampText(item.caption || '', 240),
-      visible: item.visible !== false,
+    portfolio: (state.portfolio || []).slice(0, 50).map((item, idx) => {
+      const cleanCover = sanitizeImageUrl(item.imageUrl || '', 120000);
+      const cleanPhotos = Array.isArray(item.photos)
+        ? item.photos
+            .map((u) => sanitizeImageUrl(u || '', 120000))
+            .filter(Boolean)
+            .slice(0, 15)
+        : [];
+      return {
+        id: clampText(item.id || `port-${idx}`, 64),
+        title: clampText(item.title, 100),
+        category: clampText(item.category, 60),
+        mediaType: item.mediaType === 'film' ? 'film' : 'photo',
+        imageUrl: cleanCover || cleanPhotos[0] || '',
+        photos: cleanPhotos,
+        videoUrl: item.videoUrl?.trim() ? clampText(sanitizeExternalUrl(item.videoUrl), 1000) : '',
+        aspectRatio: item.aspectRatio || 'portrait',
+        caption: clampText(item.caption || '', 240),
+        visible: item.visible !== false,
+        order: idx,
+      };
+    }),
+    reviews: (state.reviews || []).slice(0, 40).map((rev, idx) => ({
+      id: clampText(rev.id || `rev-${idx}`, 64),
+      firstName: clampText((rev.firstName || '').trim() || 'Client', 60),
+      lastName: clampText((rev.lastName || '').trim(), 60),
+      avatarUrl: sanitizeImageUrl(rev.avatarUrl || '', 120000),
+      serviceType: clampText((rev.serviceType || '').trim(), 80),
+      rating: Math.min(5, Math.max(1, Math.round(Number(rev.rating) || 5))),
+      quote: clampText((rev.quote || '').trim(), 600),
+      eventDate: clampText((rev.eventDate || '').trim(), 40),
+      visible: rev.visible !== false,
       order: idx,
     })),
     updatedBy: updatedByUid,

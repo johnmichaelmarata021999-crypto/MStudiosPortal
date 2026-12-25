@@ -11,13 +11,7 @@ export function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, isAdmin, authReady } = useAuth();
 
   if (!authReady) {
-    return (
-      <div className="min-h-dvh ms-ambient-canvas flex items-center justify-center p-6">
-        <div className="ms-glass-surface rounded-3xl px-8 py-6 text-sm text-[#78664F]">
-          Verifying administrator session...
-        </div>
-      </div>
-    );
+    return <div className="min-h-dvh ms-theme-canvas" />;
   }
 
   if (!user) {

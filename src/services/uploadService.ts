@@ -1,5 +1,4 @@
-import { getDownloadURL, ref, uploadBytes, uploadBytesResumable } from 'firebase/storage';
-import { BootloaderFormat } from '../types/portal';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { auth, isFirebaseConfigured, storage } from './firebase';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -57,6 +56,35 @@ async function compressImageToDataUrl(
   }
 }
 
+async function uploadImageViaServer(file: File): Promise<string> {
+  const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+  const res = await fetch('/api/upload-portfolio-image', {
+    method: 'POST',
+    headers: {
+      ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+      'Content-Type': file.type || 'image/jpeg',
+      'X-File-Name': file.name.replace(/[^\x20-\x7E]/g, '_') || 'photo.jpg',
+    },
+    body: file,
+  });
+
+  if (res.status === 404 || res.status === 405) {
+    throw new Error('backend-unavailable');
+  }
+
+  let parsed: { url?: string; error?: string } | null = null;
+  try {
+    parsed = (await res.json()) as { url?: string; error?: string };
+  } catch {
+    parsed = null;
+  }
+
+  if (!res.ok || !parsed?.url) {
+    throw new Error(parsed?.error || `Photo upload failed (${res.status}).`);
+  }
+  return parsed.url;
+}
+
 export async function uploadStudioImage(
   file: File,
   folder: 'portal' | 'portfolio' | `users/${string}`
@@ -66,6 +94,16 @@ export async function uploadStudioImage(
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
     throw new Error('Image must be 10 MB or smaller.');
+  }
+
+  if (folder === 'portfolio') {
+    try {
+      return await uploadImageViaServer(file);
+    } catch (err) {
+      if (!(err instanceof Error && err.message === 'backend-unavailable')) {
+        throw err;
+      }
+    }
   }
 
   if (isFirebaseConfigured) {
@@ -89,176 +127,82 @@ export async function uploadStudioImage(
   return await compressImageToDataUrl(file);
 }
 
-function uploadBootloaderViaServer(
-  file: File,
-  format: BootloaderFormat,
-  idToken: string | undefined,
-  onProgress?: (percent: number) => void
-): Promise<{ url: string; format: BootloaderFormat }> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/upload-bootloader', true);
-    xhr.timeout = 90000;
-
-    if (idToken) {
-      xhr.setRequestHeader('Authorization', `Bearer ${idToken}`);
-    }
-    const contentType =
-      file.type || (format === 'gif' ? 'image/gif' : `video/${format}`);
-    xhr.setRequestHeader('Content-Type', contentType);
-    xhr.setRequestHeader(
-      'X-File-Name',
-      file.name.replace(/[^\x20-\x7E]/g, '_') || `bootloader.${format}`
-    );
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        const pct = Math.min(99, Math.max(1, Math.round((event.loaded / event.total) * 100)));
-        onProgress?.(pct);
-      }
-    };
-
-    xhr.onload = () => {
-      let parsed: { url?: string; format?: BootloaderFormat; error?: string } | null = null;
-      try {
-        parsed = JSON.parse(xhr.responseText || '{}') as {
-          url?: string;
-          format?: BootloaderFormat;
-          error?: string;
-        };
-      } catch {
-        parsed = null;
-      }
-
-      if (xhr.status >= 200 && xhr.status < 300 && parsed?.url) {
-        onProgress?.(100);
-        resolve({ url: parsed.url, format: parsed.format || format });
-        return;
-      }
-
-      if (xhr.status === 404 || xhr.status === 405) {
-        reject(new Error('backend-unavailable'));
-        return;
-      }
-
-      reject(
-        new Error(
-          parsed?.error || `Upload failed with status ${xhr.status}. Please try again.`
-        )
-      );
-    };
-
-    xhr.onerror = () => {
-      reject(new Error('backend-unavailable'));
-    };
-
-    xhr.ontimeout = () => {
-      reject(new Error('Video upload timed out. Try a smaller file or paste a direct video URL.'));
-    };
-
-    xhr.send(file);
-  });
-}
-
-function uploadBootloaderViaFirebaseStorage(
-  file: File,
-  format: BootloaderFormat,
-  onProgress?: (percent: number) => void
-): Promise<{ url: string; format: BootloaderFormat }> {
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
-  const storagePath = `portal/bootloader_${Date.now()}_${safeName}`;
-  const storageRef = ref(storage, storagePath);
-
-  return new Promise((resolve, reject) => {
-    const task = uploadBytesResumable(storageRef, file, {
-      contentType: file.type || (format === 'gif' ? 'image/gif' : `video/${format}`),
-    });
-
-    let settled = false;
-    let lastBytes = 0;
-
-    // Abort quickly if Firebase Storage bucket is not provisioned or stalls with 0 bytes
-    const stallTimer = window.setTimeout(() => {
-      if (!settled && lastBytes === 0) {
-        settled = true;
-        task.cancel();
-        reject(
-          new Error(
-            'Cloud storage upload stalled (Firebase Storage bucket may not be enabled). Please try again or paste a direct MP4/WebM URL.'
-          )
-        );
-      }
-    }, 5000);
-
-    task.on(
-      'state_changed',
-      (snapshot) => {
-        lastBytes = snapshot.bytesTransferred;
-        if (snapshot.totalBytes > 0) {
-          const pct = Math.min(
-            99,
-            Math.max(1, Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100))
-          );
-          onProgress?.(pct);
-        }
-      },
-      (err) => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(stallTimer);
-        const msg = err instanceof Error ? err.message : String(err);
-        reject(
-          new Error(
-            `Video upload failed (${msg}). Try a smaller file or paste a direct MP4/WebM URL below.`
-          )
-        );
-      },
-      async () => {
-        if (settled) return;
-        settled = true;
-        window.clearTimeout(stallTimer);
-        try {
-          const url = await getDownloadURL(task.snapshot.ref);
-          onProgress?.(100);
-          resolve({ url, format });
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          reject(new Error(`Could not finalize video URL (${msg}).`));
-        }
-      }
-    );
-  });
-}
-
-export async function uploadBootloaderMedia(
+export async function uploadPortfolioVideo(
   file: File,
   onProgress?: (percent: number) => void
-): Promise<{ url: string; format: BootloaderFormat }> {
+): Promise<string> {
   const isMp4 = file.type === 'video/mp4' || file.name.toLowerCase().endsWith('.mp4');
   const isWebm = file.type === 'video/webm' || file.name.toLowerCase().endsWith('.webm');
-  const isGif = file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif');
 
-  if (!isMp4 && !isWebm && !isGif) {
-    throw new Error('Please upload an MP4 video, WebM video, or animated GIF.');
+  if (!isMp4 && !isWebm) {
+    throw new Error('Please upload an MP4 or WebM video, or paste a YouTube / Vimeo link.');
   }
   if (file.size > MAX_VIDEO_SIZE_BYTES) {
-    throw new Error('Bootloader video must be 50 MB or smaller.');
+    throw new Error('Film file must be 50 MB or smaller. For longer films, paste a YouTube, Vimeo, or Google Drive link.');
   }
 
-  const format: BootloaderFormat = isWebm ? 'webm' : isGif ? 'gif' : 'mp4';
+  const format: 'mp4' | 'webm' = isWebm ? 'webm' : 'mp4';
   onProgress?.(1);
-
   const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
 
   try {
-    return await uploadBootloaderViaServer(file, format, idToken, onProgress);
+    const result = await new Promise<{ url: string }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload-portfolio-video', true);
+      xhr.timeout = 120000;
+
+      if (idToken) {
+        xhr.setRequestHeader('Authorization', `Bearer ${idToken}`);
+      }
+      xhr.setRequestHeader('Content-Type', file.type || `video/${format}`);
+      xhr.setRequestHeader(
+        'X-File-Name',
+        file.name.replace(/[^\x20-\x7E]/g, '_') || `film.${format}`
+      );
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          const pct = Math.min(99, Math.max(1, Math.round((event.loaded / event.total) * 100)));
+          onProgress?.(pct);
+        }
+      };
+
+      xhr.onload = () => {
+        let parsed: { url?: string; error?: string } | null = null;
+        try {
+          parsed = JSON.parse(xhr.responseText || '{}') as { url?: string; error?: string };
+        } catch {
+          parsed = null;
+        }
+        if (xhr.status >= 200 && xhr.status < 300 && parsed?.url) {
+          onProgress?.(100);
+          resolve({ url: parsed.url });
+          return;
+        }
+        if (xhr.status === 404 || xhr.status === 405) {
+          reject(new Error('backend-unavailable'));
+          return;
+        }
+        reject(new Error(parsed?.error || `Film upload failed (${xhr.status}).`));
+      };
+
+      xhr.onerror = () => reject(new Error('backend-unavailable'));
+      xhr.ontimeout = () =>
+        reject(new Error('Film upload timed out. Try a smaller clip or paste a YouTube/Vimeo link.'));
+      xhr.send(file);
+    });
+    return result.url;
   } catch (err) {
     if (
       err instanceof Error &&
       err.message === 'backend-unavailable' &&
       isFirebaseConfigured
     ) {
-      return await uploadBootloaderViaFirebaseStorage(file, format, onProgress);
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+      const storageRef = ref(storage, `portfolio/films/${Date.now()}_${safeName}`);
+      await uploadBytes(storageRef, file, { contentType: file.type || `video/${format}` });
+      onProgress?.(100);
+      return await getDownloadURL(storageRef);
     }
     throw err;
   }

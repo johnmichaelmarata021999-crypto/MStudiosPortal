@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
-import { fetchAnalyticsSummary } from '../services/analyticsService';
+import { RefreshCw, Trash2 } from 'lucide-react';
+import {
+  clearAllAnalyticsEvents,
+  createEmptyAnalyticsSummary,
+  fetchAnalyticsSummary,
+} from '../services/analyticsService';
 import { AnalyticsSummary } from '../types/portal';
 import { GlassButton } from '../components/GlassButton';
 import { GlassCard } from '../components/GlassCard';
@@ -16,6 +20,8 @@ function formatEventType(type: string): string {
 export function Analytics() {
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [clearing, setClearing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   const load = useCallback(async () => {
@@ -35,6 +41,20 @@ export function Analytics() {
     void load();
   }, [load]);
 
+  const handleClearAll = async () => {
+    setClearing(true);
+    setErrorMsg('');
+    try {
+      await clearAllAnalyticsEvents();
+      setSummary(createEmptyAnalyticsSummary());
+      setConfirmClear(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to clear recent activity.');
+    } finally {
+      setClearing(false);
+    }
+  };
+
   const maxDaily = summary
     ? Math.max(
         1,
@@ -44,7 +64,7 @@ export function Analytics() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-brand-serif text-2xl font-semibold text-[#514536]">
             Portal Analytics
@@ -53,10 +73,34 @@ export function Analytics() {
             Real visit and engagement metrics recorded from your public portal
           </p>
         </div>
-        <GlassButton size="sm" variant="secondary" onClick={load} disabled={loading}>
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh</span>
-        </GlassButton>
+        <div className="flex items-center gap-2">
+          {summary && summary.recentEvents.length > 0 && (
+            confirmClear ? (
+              <div className="flex items-center gap-1.5">
+                <GlassButton size="sm" variant="primary" onClick={handleClearAll} disabled={clearing}>
+                  <span>{clearing ? 'Clearing...' : 'Confirm Clear'}</span>
+                </GlassButton>
+                <GlassButton
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirmClear(false)}
+                  disabled={clearing}
+                >
+                  <span>Cancel</span>
+                </GlassButton>
+              </div>
+            ) : (
+              <GlassButton size="sm" variant="outline" onClick={() => setConfirmClear(true)}>
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Clear Activity</span>
+              </GlassButton>
+            )
+          )}
+          <GlassButton size="sm" variant="secondary" onClick={load} disabled={loading}>
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </GlassButton>
+        </div>
       </div>
 
       {errorMsg && (
@@ -208,9 +252,21 @@ export function Analytics() {
 
       {/* Recent Activity */}
       <GlassCard opacity={86} blur={16} radius={22} className="p-5">
-        <h3 className="text-sm font-semibold text-[#514536] mb-3">
-          Recent Activity
-        </h3>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h3 className="text-sm font-semibold text-[#514536]">
+            Recent Activity
+          </h3>
+          {summary && summary.recentEvents.length > 0 && !confirmClear && (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              className="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Clear all</span>
+            </button>
+          )}
+        </div>
         {summary && summary.recentEvents.length > 0 ? (
           <div className="divide-y divide-[#C8B69D]/30">
             {summary.recentEvents.slice(0, 10).map((evt, idx) => (

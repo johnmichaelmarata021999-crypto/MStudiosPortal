@@ -328,34 +328,90 @@ export function applyThemeToDocument(themeId?: string | null): void {
   }
 }
 
-export interface PortalBootCache {
+import type { PortalState } from '../types/portal';
+
+export interface PortalThemeCache {
   themeId?: ThemeId;
-  brandTitle?: string;
-  logoUrl?: string;
-  bootloaderEnabled?: boolean;
-  bootloaderAsset?: string;
-  bootloaderFormat?: 'mp4' | 'webm' | 'gif' | 'lottie';
-  bootloaderDurationMs?: number;
+  bg?: string;
 }
 
-const BOOT_CACHE_KEY = 'ms_portal_boot_cache_v1';
+const LEGACY_BOOT_KEYS = ['ms_portal_boot_cache_v1', 'ms_portal_boot_cache_v2'];
+const LEGACY_SESSION_KEYS = ['ms_bootloader_seen_v2', 'ms_bootloader_seen_v3'];
+const THEME_CACHE_KEY = 'ms_portal_theme_cache_v1';
+const PUBLISHED_PORTAL_CACHE_KEY = 'ms_portal_published_v1';
 
-export function readBootCache(): PortalBootCache | null {
+export function readThemeCache(): PortalThemeCache | null {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) return null;
-    const raw = window.localStorage.getItem(BOOT_CACHE_KEY);
+    if (typeof window === 'undefined') return null;
+    for (const key of LEGACY_BOOT_KEYS) {
+      window.localStorage?.removeItem(key);
+    }
+    for (const key of LEGACY_SESSION_KEYS) {
+      window.sessionStorage?.removeItem(key);
+    }
+    const raw = window.localStorage?.getItem(THEME_CACHE_KEY);
     if (!raw) return null;
-    return JSON.parse(raw) as PortalBootCache;
+    return JSON.parse(raw) as PortalThemeCache;
   } catch {
     return null;
   }
 }
 
-export function saveBootCache(cache: PortalBootCache): void {
+export function saveThemeCache(cache: PortalThemeCache): void {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return;
-    window.localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(cache));
+    const theme = getThemeById(cache.themeId);
+    window.localStorage.setItem(
+      THEME_CACHE_KEY,
+      JSON.stringify({
+        themeId: theme.id,
+        bg: theme.vars.bg,
+      })
+    );
   } catch {
     // Ignore storage unavailability
+  }
+}
+
+function stripLargeInlineDataUrls(value: unknown): unknown {
+  if (typeof value === 'string') {
+    if (value.startsWith('data:') && value.length > 80_000) {
+      return '';
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map(stripLargeInlineDataUrls);
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = stripLargeInlineDataUrls(v);
+    }
+    return out;
+  }
+  return value;
+}
+
+export function readPublishedPortalCache(): PortalState | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(PUBLISHED_PORTAL_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PortalState;
+    if (!parsed || typeof parsed !== 'object' || !parsed.appearance) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function savePublishedPortalCache(state: PortalState): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const sanitized = stripLargeInlineDataUrls(state);
+    window.localStorage.setItem(PUBLISHED_PORTAL_CACHE_KEY, JSON.stringify(sanitized));
+  } catch {
+    // Ignore storage quota / unavailability
   }
 }

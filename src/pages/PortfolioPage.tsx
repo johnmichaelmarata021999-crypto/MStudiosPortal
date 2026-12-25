@@ -1,16 +1,30 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Camera, ChevronLeft, ChevronRight, Home, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Camera, Film, Home, Image as ImageIcon } from 'lucide-react';
 import { trackAnalyticsEvent } from '../services/analyticsService';
 import { subscribePublishedPortal } from '../services/portalService';
 import { PortalState } from '../types/portal';
 import { INITIAL_PORTAL_STATE } from '../utils/defaults';
+import {
+  getAlbumPhotos,
+  getPortfolioMediaType,
+  hasPortfolioMedia,
+  isGenericPortfolioTitle,
+} from '../utils/portfolioMedia';
+import { readPublishedPortalCache } from '../utils/themes';
 import { GlassCard } from '../components/GlassCard';
 import { MStudiosMonogram } from '../components/MStudiosMonogram';
+import { PortfolioItemLightbox, PortfolioMediaTile } from '../components/PortfolioMediaDisplay';
 
 export function PortfolioPage() {
-  const [portal, setPortal] = useState<PortalState>(INITIAL_PORTAL_STATE);
-  const [category, setCategory] = useState('All');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTabParam = searchParams.get('tab');
+  const [portal, setPortal] = useState<PortalState>(
+    () => readPublishedPortalCache() || INITIAL_PORTAL_STATE
+  );
+  const [activeTab, setActiveTab] = useState<'photo' | 'film'>(
+    initialTabParam === 'videos' || initialTabParam === 'film' ? 'film' : 'photo'
+  );
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
@@ -18,42 +32,41 @@ export function PortfolioPage() {
     return () => unsub();
   }, []);
 
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'videos' || tabParam === 'film') {
+      setActiveTab('film');
+    } else if (tabParam === 'photos' || tabParam === 'photo') {
+      setActiveTab('photo');
+    }
+  }, [searchParams]);
+
   const visibleItems = useMemo(
     () =>
       [...portal.portfolio]
-        .filter((item) => item.visible !== false && Boolean(item.imageUrl))
+        .filter((item) => item.visible !== false && hasPortfolioMedia(item))
         .sort((a, b) => a.order - b.order),
     [portal.portfolio]
   );
 
-  const categories = useMemo(() => {
-    const unique = Array.from(new Set(visibleItems.map((i) => i.category).filter(Boolean)));
-    return ['All', ...unique];
-  }, [visibleItems]);
+  const photoItems = useMemo(
+    () => visibleItems.filter((item) => getPortfolioMediaType(item) === 'photo'),
+    [visibleItems]
+  );
+  const videoItems = useMemo(
+    () => visibleItems.filter((item) => getPortfolioMediaType(item) === 'film'),
+    [visibleItems]
+  );
 
-  const filtered = useMemo(() => {
-    if (category === 'All') return visibleItems;
-    return visibleItems.filter((item) => item.category === category);
-  }, [category, visibleItems]);
+  const currentItems = activeTab === 'photo' ? photoItems : videoItems;
 
-  useEffect(() => {
-    if (lightboxIndex === null) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLightboxIndex(null);
-      if (e.key === 'ArrowRight' && filtered.length > 0) {
-        setLightboxIndex((prev) => (prev === null ? 0 : (prev + 1) % filtered.length));
-      }
-      if (e.key === 'ArrowLeft' && filtered.length > 0) {
-        setLightboxIndex((prev) =>
-          prev === null ? 0 : (prev - 1 + filtered.length) % filtered.length
-        );
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [filtered.length, lightboxIndex]);
+  const switchTab = (next: 'photo' | 'film') => {
+    setActiveTab(next);
+    setLightboxIndex(null);
+    setSearchParams({ tab: next === 'film' ? 'videos' : 'photos' }, { replace: true });
+  };
 
-  const activeItem = lightboxIndex !== null ? filtered[lightboxIndex] : null;
+  const activeItem = lightboxIndex !== null ? currentItems[lightboxIndex] : null;
 
   return (
     <div className="min-h-dvh ms-theme-canvas pb-safe">
@@ -75,12 +88,7 @@ export function PortfolioPage() {
               {portal.brandTitle || 'M Studios'}
             </span>
           </div>
-          <Link
-            to="/services"
-            className="text-[15px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] min-h-[48px] inline-flex items-center whitespace-nowrap shrink-0"
-          >
-            Services
-          </Link>
+          <div className="w-24 hidden sm:block" aria-hidden="true" />
         </div>
       </header>
 
@@ -90,144 +98,145 @@ export function PortfolioPage() {
             Selected Works
           </p>
           <h1 className="font-brand-serif text-[2.4rem] sm:text-[3.25rem] font-semibold text-[var(--theme-text)] leading-tight text-balance">
-            Photography Portfolio
+            Portfolio
           </h1>
           <p className="text-[19px] text-[var(--theme-text-muted)] leading-relaxed">
-            A curated collection of timeless moments captured by M Studios.
+            {activeTab === 'film'
+              ? 'Films and highlight reels captured by M Studios.'
+              : 'Curated photography albums captured by M Studios.'}
           </p>
         </div>
 
-        {categories.length > 1 && (
-          <div className="flex items-center justify-center gap-2.5 flex-wrap">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setCategory(cat);
-                  setLightboxIndex(null);
-                }}
-                className={`px-5 py-2.5 rounded-2xl text-[16px] font-semibold whitespace-nowrap border transition-colors min-h-[48px] ${
-                  category === cat
-                    ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-text)] border-[var(--theme-accent)]'
-                    : 'bg-[var(--theme-surface-strong)] text-[var(--theme-text)] border-[var(--theme-border)] hover:border-[var(--theme-border-strong)]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+        {/* Separate Photo / Video Portfolio Switcher */}
+        <div className="flex justify-center">
+          <div className="inline-flex p-1 rounded-2xl bg-[var(--theme-surface-strong)] border border-[var(--theme-border)] shadow-sm">
+            <button
+              type="button"
+              onClick={() => switchTab('photo')}
+              className={`px-5 py-2.5 rounded-xl text-[15px] font-semibold inline-flex items-center gap-2 transition-colors min-h-[44px] ${
+                activeTab === 'photo'
+                  ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-text)]'
+                  : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+              }`}
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span>Photos ({photoItems.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTab('film')}
+              className={`px-5 py-2.5 rounded-xl text-[15px] font-semibold inline-flex items-center gap-2 transition-colors min-h-[44px] ${
+                activeTab === 'film'
+                  ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-text)]'
+                  : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
+              }`}
+            >
+              <Film className="w-4 h-4" />
+              <span>Videos ({videoItems.length})</span>
+            </button>
           </div>
-        )}
+        </div>
 
-        {filtered.length === 0 ? (
+        {currentItems.length === 0 ? (
           <GlassCard className="max-w-lg mx-auto p-10 text-center space-y-3">
             <div className="w-14 h-14 rounded-2xl mx-auto bg-[var(--theme-accent-soft)] border border-[var(--theme-border)] flex items-center justify-center text-[var(--theme-text)]">
-              <Camera className="w-6 h-6" />
+              {activeTab === 'film' ? <Film className="w-6 h-6" /> : <Camera className="w-6 h-6" />}
             </div>
             <h2 className="font-brand-serif text-[28px] font-semibold text-[var(--theme-text)]">
-              No Photographs Published Yet
+              {activeTab === 'film' ? 'No Videos Published Yet' : 'No Photo Albums Yet'}
             </h2>
             <p className="text-[17px] text-[var(--theme-text-muted)] leading-relaxed">
-              Authentic M Studios photographs will be displayed here once added through the Administrator Dashboard.
+              {activeTab === 'film'
+                ? 'M Studios films and highlight videos will appear here once added.'
+                : 'Authentic M Studios photography albums will be displayed here once added.'}
             </p>
           </GlassCard>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  void trackAnalyticsEvent('portfolio_view', item.id, item.title);
-                  setLightboxIndex(idx);
-                }}
-                className={`group relative overflow-hidden rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg-alt)] text-left focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)] ${
-                  item.aspectRatio === 'landscape'
-                    ? 'sm:col-span-2 aspect-[16/10]'
-                    : item.aspectRatio === 'square'
-                      ? 'aspect-square'
-                      : 'aspect-[3/4]'
-                }`}
-              >
-                <img
-                  src={item.imageUrl}
-                  alt={item.title || 'M Studios photograph'}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                />
-              </button>
+        ) : activeTab === 'film' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            {currentItems.map((item, idx) => (
+              <div key={item.id} className="space-y-2.5">
+                <button
+                  type="button"
+                  aria-label={item.title || 'Play video'}
+                  onClick={() => {
+                    void trackAnalyticsEvent('portfolio_view', item.id, item.title);
+                    setLightboxIndex(idx);
+                  }}
+                  className="group relative w-full aspect-video overflow-hidden rounded-2xl border border-[var(--theme-border)] bg-[#161618] text-left focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)]"
+                >
+                  <PortfolioMediaTile item={item} centerPlay />
+                </button>
+                {!isGenericPortfolioTitle(item.title) && (
+                  <h2 className="font-brand-serif text-[21px] font-semibold text-[var(--theme-text)] px-1 leading-snug">
+                    {item.title}
+                  </h2>
+                )}
+              </div>
             ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {currentItems.map((item, idx) => {
+              const photoCount = getAlbumPhotos(item).length;
+              return (
+                <div key={item.id} className="space-y-2">
+                  <button
+                    type="button"
+                    aria-label={item.title || 'Open photo album'}
+                    onClick={() => {
+                      void trackAnalyticsEvent('portfolio_view', item.id, item.title);
+                      setLightboxIndex(idx);
+                    }}
+                    className={`group relative w-full overflow-hidden rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg-alt)] text-left focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)] ${
+                      item.aspectRatio === 'landscape'
+                        ? 'aspect-[16/10]'
+                        : item.aspectRatio === 'square'
+                          ? 'aspect-square'
+                          : 'aspect-[3/4]'
+                    }`}
+                  >
+                    <PortfolioMediaTile item={item} />
+                  </button>
+                  {(!isGenericPortfolioTitle(item.title) || photoCount > 1) && (
+                    <div className="px-1 flex items-baseline justify-between gap-2">
+                      {!isGenericPortfolioTitle(item.title) && (
+                        <h2 className="font-brand-serif text-[20px] font-semibold text-[var(--theme-text)] leading-snug truncate">
+                          {item.title}
+                        </h2>
+                      )}
+                      {photoCount > 1 && (
+                        <span className="text-[12px] font-medium text-[var(--theme-text-muted)] whitespace-nowrap shrink-0">
+                          {photoCount} photos
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </main>
 
       {activeItem && (
-        <div
-          className="fixed inset-0 z-50 bg-black/94 backdrop-blur-lg flex flex-col items-center justify-center p-4 sm:p-8"
-          onClick={() => setLightboxIndex(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxIndex(null)}
-            aria-label="Close lightbox"
-            className="absolute top-4 right-4 z-10 w-12 h-12 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30"
-          >
-            <X className="w-6 h-6" />
-          </button>
-
-          <div
-            className="relative max-w-5xl w-full max-h-[82vh] flex items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {filtered.length > 1 && (
-              <button
-                type="button"
-                aria-label="Previous photograph"
-                onClick={() =>
+        <PortfolioItemLightbox
+          item={activeItem}
+          onClose={() => setLightboxIndex(null)}
+          onPrevItem={
+            currentItems.length > 1
+              ? () =>
                   setLightboxIndex(
-                    ((lightboxIndex ?? 0) - 1 + filtered.length) % filtered.length
+                    ((lightboxIndex ?? 0) - 1 + currentItems.length) % currentItems.length
                   )
-                }
-                className="absolute left-2 sm:left-4 w-12 h-12 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
-            )}
-            <img
-              src={activeItem.imageUrl}
-              alt={activeItem.title}
-              referrerPolicy="no-referrer"
-              className="max-h-[76vh] max-w-full object-contain rounded-2xl shadow-2xl"
-            />
-            {filtered.length > 1 && (
-              <button
-                type="button"
-                aria-label="Next photograph"
-                onClick={() =>
-                  setLightboxIndex(((lightboxIndex ?? 0) + 1) % filtered.length)
-                }
-                className="absolute right-2 sm:right-4 w-12 h-12 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80"
-              >
-                <ChevronRight className="w-6 h-6" />
-              </button>
-            )}
-          </div>
-
-          {(activeItem.caption ||
-            (activeItem.title &&
-              activeItem.title.trim().toLowerCase() !== 'untitled photograph')) && (
-            <div className="mt-4 text-center text-white max-w-xl">
-              {activeItem.title &&
-                activeItem.title.trim().toLowerCase() !== 'untitled photograph' && (
-                  <h2 className="font-brand-serif text-2xl font-medium">{activeItem.title}</h2>
-                )}
-              {activeItem.caption && (
-                <p className="text-[14px] text-white/80 mt-1">{activeItem.caption}</p>
-              )}
-            </div>
-          )}
-        </div>
+              : undefined
+          }
+          onNextItem={
+            currentItems.length > 1
+              ? () =>
+                  setLightboxIndex(((lightboxIndex ?? 0) + 1) % currentItems.length)
+              : undefined
+          }
+        />
       )}
     </div>
   );

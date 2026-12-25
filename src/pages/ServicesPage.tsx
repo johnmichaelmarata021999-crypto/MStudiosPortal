@@ -5,13 +5,16 @@ import { trackAnalyticsEvent } from '../services/analyticsService';
 import { subscribePublishedPortal } from '../services/portalService';
 import { PortalState } from '../types/portal';
 import { INITIAL_PORTAL_STATE } from '../utils/defaults';
+import { readPublishedPortalCache } from '../utils/themes';
 import { isValidHttpUrl, sanitizeExternalUrl } from '../utils/urlSafety';
 import { BookingContactModal } from '../components/BookingContactModal';
 import { GlassCard } from '../components/GlassCard';
 import { MStudiosMonogram } from '../components/MStudiosMonogram';
 
 export function ServicesPage() {
-  const [portal, setPortal] = useState<PortalState>(INITIAL_PORTAL_STATE);
+  const [portal, setPortal] = useState<PortalState>(
+    () => readPublishedPortalCache() || INITIAL_PORTAL_STATE
+  );
   const [modalMode, setModalMode] = useState<'booking' | 'contact' | null>(null);
   const [selectedService, setSelectedService] = useState('');
 

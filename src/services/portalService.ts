@@ -15,12 +15,8 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { InquirySubmission, PortalState } from '../types/portal';
-import {
-  BOOTLOADER_ASSET,
-  BOOTLOADER_CONFIG,
-  CURRENT_BOOTLOADER_VERSION,
-  INITIAL_PORTAL_STATE,
-} from '../utils/defaults';
+import { INITIAL_PORTAL_STATE } from '../utils/defaults';
+import { savePublishedPortalCache, saveThemeCache } from '../utils/themes';
 import { clampText, sanitizePortalPayload } from '../utils/urlSafety';
 import {
   db,
@@ -36,12 +32,6 @@ function mergeWithDefaults(raw: Partial<PortalState> | undefined): PortalState {
     ...(raw.appearance || {}),
   };
 
-  if (!mergedAppearance.bootloaderAsset) {
-    mergedAppearance.bootloaderAsset = BOOTLOADER_ASSET;
-    mergedAppearance.bootloaderDurationMs = BOOTLOADER_CONFIG.durationMs;
-    mergedAppearance.bootloaderVersion = CURRENT_BOOTLOADER_VERSION;
-  }
-
   return {
     ...INITIAL_PORTAL_STATE,
     ...raw,
@@ -53,6 +43,9 @@ function mergeWithDefaults(raw: Partial<PortalState> | undefined): PortalState {
     portfolio: Array.isArray(raw.portfolio)
       ? raw.portfolio.map((item) => ({ ...item, visible: item.visible !== false }))
       : INITIAL_PORTAL_STATE.portfolio,
+    reviews: Array.isArray(raw.reviews)
+      ? raw.reviews.map((rev) => ({ ...rev, visible: rev.visible !== false }))
+      : INITIAL_PORTAL_STATE.reviews,
   };
 }
 
@@ -69,8 +62,11 @@ export async function getPublishedPortal(): Promise<{
     if (!snap.exists()) {
       return { state: INITIAL_PORTAL_STATE, isPublishedInDb: false };
     }
+    const merged = mergeWithDefaults(snap.data() as Partial<PortalState>);
+    savePublishedPortalCache(merged);
+    saveThemeCache({ themeId: merged.appearance.themeId });
     return {
-      state: mergeWithDefaults(snap.data() as Partial<PortalState>),
+      state: merged,
       isPublishedInDb: true,
     };
   } catch (error) {
@@ -93,7 +89,10 @@ export function subscribePublishedPortal(
       if (!snap.exists()) {
         onData(INITIAL_PORTAL_STATE, false);
       } else {
-        onData(mergeWithDefaults(snap.data() as Partial<PortalState>), true);
+        const merged = mergeWithDefaults(snap.data() as Partial<PortalState>);
+        savePublishedPortalCache(merged);
+        saveThemeCache({ themeId: merged.appearance.themeId });
+        onData(merged, true);
       }
     },
     (error) => {
@@ -172,6 +171,9 @@ export async function publishPortalChanges(state: PortalState, adminUid: string)
     batch.set(doc(db, 'portal_states', 'draft'), payload);
     batch.set(doc(db, 'portal_states', 'published'), payload);
     await batch.commit();
+    const merged = mergeWithDefaults(state);
+    savePublishedPortalCache(merged);
+    saveThemeCache({ themeId: merged.appearance.themeId });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

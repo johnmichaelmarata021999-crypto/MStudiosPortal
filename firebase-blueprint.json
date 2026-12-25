@@ -78,6 +78,10 @@
           "type": "array",
           "description": "Bounded list of up to 50 portfolio gallery items with visibility toggle."
         },
+        "reviews": {
+          "type": "array",
+          "description": "Bounded list of up to 40 admin-curated client reviews with masked last names."
+        },
         "updatedBy": {
           "type": "string",
           "minLength": 1,
@@ -106,6 +110,7 @@
         "services",
         "promotions",
         "portfolio",
+        "reviews",
         "updatedBy",
         "updatedAt"
       ]
@@ -401,7 +406,7 @@
       "schema": {
         "$ref": "#/entities/AnalyticsEvent"
       },
-      "description": "Append-only anonymous portal analytics events readable only by administrators."
+      "description": "Anonymous portal analytics events readable and clearable by administrators."
     },
     "/inquiries/{inquiryId}": {
       "schema": {

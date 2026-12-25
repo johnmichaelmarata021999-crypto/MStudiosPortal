@@ -1,44 +1,71 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Camera, Share2, X } from 'lucide-react';
+import { ArrowRight, Camera, Share2 } from 'lucide-react';
 import { trackAnalyticsEvent } from '../services/analyticsService';
 import { isFirebaseConfigured } from '../services/firebase';
 import { subscribePublishedPortal } from '../services/portalService';
 import { PortfolioItem, PortalLink, PortalState, SocialLink } from '../types/portal';
 import { INITIAL_PORTAL_STATE } from '../utils/defaults';
 import { getFooterFontOption } from '../utils/fonts';
+import {
+  getPortfolioMediaType,
+  hasPortfolioMedia,
+  isGenericPortfolioTitle,
+} from '../utils/portfolioMedia';
+import { applyThemeToDocument, readPublishedPortalCache } from '../utils/themes';
 import { isValidHttpUrl, sanitizeExternalUrl } from '../utils/urlSafety';
 import { BookingContactModal } from '../components/BookingContactModal';
+import { ClientReviewCard } from '../components/ClientReviewCard';
 import { GlassCard } from '../components/GlassCard';
 import { LinkButton } from '../components/LinkButton';
 import { PortfolioGalleryModal } from '../components/PortfolioGalleryModal';
+import { PortfolioItemLightbox, PortfolioMediaTile } from '../components/PortfolioMediaDisplay';
 import { ProfileHeader } from '../components/ProfileHeader';
 import { ShareQrModal } from '../components/ShareQrModal';
 import { SocialIcons } from '../components/SocialIcons';
 
 export function PublicLandingPage() {
-  const [portal, setPortal] = useState<PortalState>(INITIAL_PORTAL_STATE);
-  const [loaded, setLoaded] = useState(!isFirebaseConfigured);
+  const cachedPortal = useMemo(() => readPublishedPortalCache(), []);
+  const [portal, setPortal] = useState<PortalState>(() => cachedPortal || INITIAL_PORTAL_STATE);
+  const [loaded, setLoaded] = useState<boolean>(
+    () => Boolean(cachedPortal) || !isFirebaseConfigured
+  );
   const [modalMode, setModalMode] = useState<'booking' | 'contact' | 'location' | null>(null);
   const [initialService, setInitialService] = useState('');
   const [portfolioOpen, setPortfolioOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [lightboxItem, setLightboxItem] = useState<PortfolioItem | null>(null);
+  const [showAllReviews, setShowAllReviews] = useState(false);
   const viewTrackedRef = useRef(false);
 
   useEffect(() => {
+    if (portal.appearance.themeId) {
+      applyThemeToDocument(portal.appearance.themeId);
+    }
+  }, [portal.appearance.themeId]);
+
+  useEffect(() => {
+    const fallbackTimer = window.setTimeout(() => {
+      setLoaded(true);
+    }, 1500);
+
     const unsub = subscribePublishedPortal(
       (publishedState) => {
+        window.clearTimeout(fallbackTimer);
         setPortal(publishedState);
         setLoaded(true);
       },
       (err) => {
         console.error('Portal subscription notice:', err.message);
+        window.clearTimeout(fallbackTimer);
         setLoaded(true);
       }
     );
-    return () => unsub();
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsub();
+    };
   }, []);
 
   useEffect(() => {
@@ -73,9 +100,27 @@ export function PublicLandingPage() {
   const visiblePortfolio = useMemo(
     () =>
       [...portal.portfolio]
-        .filter((p) => p.visible !== false && Boolean(p.imageUrl))
+        .filter((p) => p.visible !== false && hasPortfolioMedia(p))
         .sort((a, b) => a.order - b.order),
     [portal.portfolio]
+  );
+
+  const visiblePhotos = useMemo(
+    () => visiblePortfolio.filter((p) => getPortfolioMediaType(p) === 'photo'),
+    [visiblePortfolio]
+  );
+
+  const visibleVideos = useMemo(
+    () => visiblePortfolio.filter((p) => getPortfolioMediaType(p) === 'film'),
+    [visiblePortfolio]
+  );
+
+  const visibleReviews = useMemo(
+    () =>
+      [...(portal.reviews || [])]
+        .filter((r) => r.visible !== false && (r.quote || '').trim().length > 0)
+        .sort((a, b) => a.order - b.order),
+    [portal.reviews]
   );
 
   const activePromotions = useMemo(() => {
@@ -142,7 +187,6 @@ export function PublicLandingPage() {
   };
 
   const publicUrl = `${window.location.origin}/`;
-  const animationsClass = portal.appearance.animationsEnabled !== false ? 'ms-animate-in' : '';
   const linkGapClass =
     portal.appearance.spacing === 'compact'
       ? 'space-y-2.5'
@@ -151,6 +195,10 @@ export function PublicLandingPage() {
         : 'space-y-3';
 
   const bgImageUrl = portal.appearance.backgroundImageUrl;
+
+  if (!loaded) {
+    return <div className="min-h-dvh w-full ms-theme-canvas" />;
+  }
 
   return (
     <div
@@ -190,7 +238,7 @@ export function PublicLandingPage() {
 
       {/* Centered Mobile-First M Studios Portal */}
       <main className="w-full max-w-[430px] mx-auto px-5 pt-2 pb-16 space-y-6">
-        <section className={animationsClass}>
+        <section>
           <ProfileHeader
             portal={portal}
             onLocationClick={() => setModalMode('location')}
@@ -203,7 +251,7 @@ export function PublicLandingPage() {
 
         {/* Featured Promotions (only shown when configured & enabled) */}
         {portal.appearance.showPromotions && activePromotions.length > 0 && (
-          <section id="promotions" className={`space-y-3.5 ${animationsClass}`}>
+          <section id="promotions" className="space-y-3.5">
             {activePromotions.map((promo) => {
               const safeUrl = sanitizeExternalUrl(promo.url);
               const isExternal = isValidHttpUrl(safeUrl);
@@ -273,7 +321,7 @@ export function PublicLandingPage() {
         )}
 
         {/* Stacked M Studios Buttons */}
-        <section aria-label="M Studios Links" className={`${linkGapClass} ${animationsClass}`}>
+        <section aria-label="M Studios Links" className={linkGapClass}>
           {activeLinks.map((link) => (
             <LinkButton
               key={link.id}
@@ -286,7 +334,7 @@ export function PublicLandingPage() {
 
         {/* Photography Services (toggled in Admin) */}
         {portal.appearance.showServices && visibleServices.length > 0 && (
-          <section id="services" className={`pt-4 space-y-3.5 ${animationsClass}`}>
+          <section id="services" className="pt-4 space-y-3.5">
             <div className="flex items-end justify-between gap-3 px-1">
               <div>
                 <h2 className="font-brand-serif text-[26px] font-semibold text-[var(--theme-text)] leading-tight">
@@ -355,14 +403,14 @@ export function PublicLandingPage() {
           </section>
         )}
 
-        {/* Clean Mobile-First Portfolio Grid (toggled in Admin) */}
+        {/* Unified Portfolio Section with Photo / Video Line Divider */}
         {portal.appearance.showPortfolio && (
-          <section id="portfolio" className={`pt-2 space-y-3.5 ${animationsClass}`}>
+          <section id="portfolio" className="pt-2 space-y-4">
             <h2 className="text-[12px] font-semibold tracking-[0.18em] text-[var(--theme-text-muted)] text-center uppercase">
               Portfolio
             </h2>
 
-            {visiblePortfolio.length === 0 ? (
+            {visiblePhotos.length === 0 && visibleVideos.length === 0 ? (
               <div className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-dashed border-[var(--theme-border-strong)] text-center space-y-1.5">
                 <Camera className="w-5 h-5 mx-auto text-[var(--theme-text-muted)] opacity-75" />
                 <p className="text-[13px] font-medium text-[var(--theme-text-muted)]">
@@ -370,39 +418,124 @@ export function PublicLandingPage() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
-                <div className="grid grid-cols-3 gap-2">
-                  {visiblePortfolio.slice(0, 9).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-label={item.title || 'Open portfolio photo'}
-                      onClick={() => {
-                        void trackAnalyticsEvent('portfolio_view', item.id, item.title);
-                        setLightboxItem(item);
-                      }}
-                      className="group aspect-square overflow-hidden rounded-xl bg-[var(--theme-bg-alt)] focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)]"
-                    >
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title || 'M Studios photograph'}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </button>
-                  ))}
-                </div>
-                {visiblePortfolio.length > 9 && (
-                  <div className="text-center pt-1">
-                    <Link
-                      to="/portfolio"
-                      className="inline-flex items-center text-[13px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] underline underline-offset-4 min-h-[36px]"
-                    >
-                      View all photos
-                    </Link>
+              <div className="space-y-4">
+                {visiblePhotos.length > 0 && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-3 gap-2">
+                      {visiblePhotos.slice(0, 9).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          aria-label={item.title || 'Open portfolio photo'}
+                          onClick={() => {
+                            void trackAnalyticsEvent('portfolio_view', item.id, item.title);
+                            setLightboxItem(item);
+                          }}
+                          className="group relative aspect-square overflow-hidden rounded-xl bg-[var(--theme-bg-alt)] focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)]"
+                        >
+                          <PortfolioMediaTile
+                            item={item}
+                            compactPlay
+                            imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                    {visiblePhotos.length > 9 && (
+                      <div className="text-center pt-1">
+                        <Link
+                          to="/portfolio?tab=photos"
+                          className="inline-flex items-center text-[13px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] underline underline-offset-4 min-h-[36px]"
+                        >
+                          View all photos
+                        </Link>
+                      </div>
+                    )}
                   </div>
                 )}
+
+                {visiblePhotos.length > 0 && visibleVideos.length > 0 && (
+                  <div className="border-t border-[var(--theme-border)]" aria-hidden="true" />
+                )}
+
+                {visibleVideos.length > 0 && (
+                  <div id="videos" className="space-y-3">
+                    <div
+                      className={`grid gap-2.5 ${
+                        visibleVideos.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                      }`}
+                    >
+                      {visibleVideos.slice(0, 6).map((item) => (
+                        <div key={item.id} className="space-y-1.5">
+                          <button
+                            type="button"
+                            aria-label={item.title || 'Play portfolio video'}
+                            onClick={() => {
+                              void trackAnalyticsEvent('portfolio_view', item.id, item.title);
+                              setLightboxItem(item);
+                            }}
+                            className="group relative w-full aspect-video overflow-hidden rounded-xl bg-[#161618] border border-[var(--theme-border)] focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)]"
+                          >
+                            <PortfolioMediaTile
+                              item={item}
+                              compactPlay
+                              centerPlay
+                              imgClassName="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                          </button>
+                          {!isGenericPortfolioTitle(item.title) && (
+                            <p className="text-[12px] font-medium text-[var(--theme-text)] truncate px-0.5 text-center">
+                              {item.title}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    {visibleVideos.length > 6 && (
+                      <div className="text-center pt-1">
+                        <Link
+                          to="/portfolio?tab=videos"
+                          className="inline-flex items-center text-[13px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] underline underline-offset-4 min-h-[36px]"
+                        >
+                          View all videos
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Client Reviews Section (Directly under Portfolio) */}
+        {visibleReviews.length > 0 && (
+          <section id="reviews" className="pt-5 border-t border-[var(--theme-border)] space-y-3.5">
+            <h2 className="text-[12px] font-semibold tracking-[0.18em] text-[var(--theme-text-muted)] text-center uppercase">
+              Client Reviews
+            </h2>
+
+            <div className="space-y-3.5">
+              {(showAllReviews ? visibleReviews : visibleReviews.slice(0, 3)).map((rev) => (
+                <ClientReviewCard
+                  key={rev.id}
+                  review={rev}
+                  radius={portal.appearance.borderRadius || 24}
+                />
+              ))}
+            </div>
+
+            {visibleReviews.length > 3 && (
+              <div className="text-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAllReviews((prev) => !prev)}
+                  className="inline-flex items-center text-[13px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] underline underline-offset-4 min-h-[36px]"
+                >
+                  {showAllReviews
+                    ? 'Show fewer reviews'
+                    : `View all ${visibleReviews.length} reviews`}
+                </button>
               </div>
             )}
           </section>
@@ -470,39 +603,10 @@ export function PublicLandingPage() {
       />
 
       {lightboxItem && (
-        <div
-          className="fixed inset-0 z-50 bg-black/92 backdrop-blur-lg flex flex-col items-center justify-center p-4 sm:p-8"
-          onClick={() => setLightboxItem(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxItem(null)}
-            aria-label="Close photograph"
-            className="absolute top-4 right-4 w-12 h-12 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30"
-          >
-            <X className="w-6 h-6" />
-          </button>
-          <img
-            src={lightboxItem.imageUrl}
-            alt={lightboxItem.title}
-            referrerPolicy="no-referrer"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[78vh] max-w-full object-contain rounded-2xl shadow-2xl"
-          />
-          {(lightboxItem.caption ||
-            (lightboxItem.title &&
-              lightboxItem.title.trim().toLowerCase() !== 'untitled photograph')) && (
-            <div className="mt-4 text-center text-white">
-              {lightboxItem.title &&
-                lightboxItem.title.trim().toLowerCase() !== 'untitled photograph' && (
-                  <h3 className="font-brand-serif text-2xl font-medium">{lightboxItem.title}</h3>
-                )}
-              {lightboxItem.caption && (
-                <p className="text-[14px] text-white/80 mt-1">{lightboxItem.caption}</p>
-              )}
-            </div>
-          )}
-        </div>
+        <PortfolioItemLightbox
+          item={lightboxItem}
+          onClose={() => setLightboxItem(null)}
+        />
       )}
     </div>
   );

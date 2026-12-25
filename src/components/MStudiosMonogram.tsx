@@ -18,26 +18,30 @@ export function MStudiosMonogram({ className = 'w-16 h-16' }: MonogramProps) {
         className={className}
         aria-label="M Studios Logo"
       >
-        <defs>
-          <linearGradient id="msIvoryGrad" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="55%" stopColor="#FBF8F3" />
-            <stop offset="100%" stopColor="#F2E9DC" />
-          </linearGradient>
-          <linearGradient id="msChampagneRim" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#C8B69D" />
-            <stop offset="55%" stopColor="#78664F" />
-            <stop offset="100%" stopColor="#514536" />
-          </linearGradient>
-        </defs>
-        <circle cx="60" cy="60" r="57" fill="url(#msIvoryGrad)" stroke="url(#msChampagneRim)" strokeWidth="1.75" />
-        <circle cx="60" cy="60" r="50" stroke="#78664F" strokeOpacity="0.24" strokeWidth="0.9" />
+        <circle
+          cx="60"
+          cy="60"
+          r="57"
+          style={{
+            fill: 'var(--theme-surface-strong, #FFFFFF)',
+            stroke: 'var(--theme-gold, #9B7C44)',
+          }}
+          strokeWidth="1.75"
+        />
+        <circle
+          cx="60"
+          cy="60"
+          r="50"
+          style={{ stroke: 'var(--theme-border-strong, rgba(29,29,31,0.34))' }}
+          strokeOpacity="0.45"
+          strokeWidth="0.9"
+        />
         <text
           x="60"
           y="71"
           textAnchor="middle"
-          fill="#514536"
           style={{
+            fill: 'var(--theme-text, #161618)',
             fontFamily: "'Cormorant Garamond', Georgia, serif",
             fontSize: '46px',
             fontWeight: 600,
@@ -46,13 +50,21 @@ export function MStudiosMonogram({ className = 'w-16 h-16' }: MonogramProps) {
         >
           M
         </text>
-        <line x1="42" y1="81" x2="78" y2="81" stroke="#78664F" strokeOpacity="0.38" strokeWidth="1" />
+        <line
+          x1="42"
+          y1="81"
+          x2="78"
+          y2="81"
+          style={{ stroke: 'var(--theme-gold, #9B7C44)' }}
+          strokeOpacity="0.5"
+          strokeWidth="1"
+        />
         <text
           x="60"
           y="93"
           textAnchor="middle"
-          fill="#78664F"
           style={{
+            fill: 'var(--theme-text-muted, #4E4E54)',
             fontFamily: "'Plus Jakarta Sans', sans-serif",
             fontSize: '7.5px',
             fontWeight: 600,
@@ -67,7 +79,7 @@ export function MStudiosMonogram({ className = 'w-16 h-16' }: MonogramProps) {
 
   return (
     <div
-      className={`rounded-full overflow-hidden bg-[#FFFFFF] border border-[#C8B69D]/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_6px_18px_-6px_rgba(81,69,54,0.18)] flex items-center justify-center ${className}`}
+      className={`rounded-full overflow-hidden bg-[#FFFFFF] border border-[var(--theme-border-strong)] shadow-[var(--theme-shadow)] flex items-center justify-center ${className}`}
     >
       <img
         src={OFFICIAL_LOGO_PATH}

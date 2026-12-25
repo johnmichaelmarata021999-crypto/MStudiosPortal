@@ -60,14 +60,14 @@ service cloud.firestore {
           'slug', 'businessName', 'brandTitle', 'tagline', 'bio',
           'logoUrl', 'profileImageUrl', 'bannerUrl',
           'locationText', 'locationMapUrl', 'studioHours',
-          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio',
+          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio', 'reviews',
           'updatedBy', 'updatedAt'
         ])
         && data.keys().hasOnly([
           'slug', 'businessName', 'brandTitle', 'tagline', 'bio',
           'logoUrl', 'profileImageUrl', 'bannerUrl',
           'locationText', 'locationMapUrl', 'studioHours',
-          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio',
+          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio', 'reviews',
           'updatedBy', 'updatedAt'
         ])
         && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9-]+$')
@@ -87,6 +87,7 @@ service cloud.firestore {
         && data.services is list && data.services.size() <= 20 && (data.services.size() == 0 || data.services[0] is map)
         && data.promotions is list && data.promotions.size() <= 15 && (data.promotions.size() == 0 || data.promotions[0] is map)
         && data.portfolio is list && data.portfolio.size() <= 50 && (data.portfolio.size() == 0 || data.portfolio[0] is map)
+        && data.reviews is list && data.reviews.size() <= 40 && (data.reviews.size() == 0 || data.reviews[0] is map)
         && data.updatedBy is string && data.updatedBy == request.auth.uid
         && data.updatedAt == request.time;
     }
@@ -195,7 +196,7 @@ service cloud.firestore {
           'slug', 'businessName', 'brandTitle', 'tagline', 'bio',
           'logoUrl', 'profileImageUrl', 'bannerUrl',
           'locationText', 'locationMapUrl', 'studioHours',
-          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio',
+          'appearance', 'links', 'socials', 'services', 'promotions', 'portfolio', 'reviews',
           'updatedBy', 'updatedAt'
         ]);
       allow delete: if false;
@@ -262,7 +263,8 @@ service cloud.firestore {
       allow get: if isValidId(eventId) && isAdmin();
       allow list: if isBootstrappedAdmin();
       allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming());
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
     }
 
     // Visitor booking / contact inquiries

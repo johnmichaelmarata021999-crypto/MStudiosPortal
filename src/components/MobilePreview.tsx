@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Camera, Monitor, Smartphone } from 'lucide-react';
 import { PortalState } from '../types/portal';
+import { getPortfolioMediaType, hasPortfolioMedia } from '../utils/portfolioMedia';
 import { getThemeInlineStyle } from '../utils/themes';
 import { getFooterFontOption } from '../utils/fonts';
 import { ProfileHeader } from './ProfileHeader';
 import { SocialIcons } from './SocialIcons';
 import { LinkButton } from './LinkButton';
+import { ClientReviewCard } from './ClientReviewCard';
 import { GlassCard } from './GlassCard';
+import { PortfolioMediaTile } from './PortfolioMediaDisplay';
 
 interface MobilePreviewProps {
   draft: PortalState;
@@ -24,7 +27,12 @@ export function MobilePreview({ draft }: MobilePreviewProps) {
     .sort((a, b) => a.order - b.order);
 
   const visiblePortfolio = [...draft.portfolio]
-    .filter((p) => p.visible !== false && Boolean(p.imageUrl))
+    .filter((p) => p.visible !== false && hasPortfolioMedia(p))
+    .sort((a, b) => a.order - b.order);
+  const visiblePhotos = visiblePortfolio.filter((p) => getPortfolioMediaType(p) === 'photo');
+  const visibleVideos = visiblePortfolio.filter((p) => getPortfolioMediaType(p) === 'film');
+  const visibleReviews = [...(draft.reviews || [])]
+    .filter((r) => r.visible !== false && (r.quote || '').trim().length > 0)
     .sort((a, b) => a.order - b.order);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -173,33 +181,82 @@ export function MobilePreview({ draft }: MobilePreviewProps) {
           )}
 
           {draft.appearance.showPortfolio && (
-            <div className="pt-2 space-y-2.5">
+            <div className="pt-2 space-y-3">
               <div className="text-[11px] font-semibold tracking-[0.16em] text-[var(--theme-text-muted)] text-center uppercase">
                 Portfolio
               </div>
-              {visiblePortfolio.length > 0 ? (
-                <div className="grid grid-cols-3 gap-1.5">
-                  {visiblePortfolio.slice(0, 3).map((item) => (
-                    <div
-                      key={item.id}
-                      className="aspect-square rounded-lg overflow-hidden bg-[var(--theme-bg-alt)]"
-                    >
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : (
+              {visiblePhotos.length === 0 && visibleVideos.length === 0 ? (
                 <div className="p-4 rounded-xl bg-[var(--theme-surface)] border border-dashed border-[var(--theme-border-strong)] text-center text-[11px] text-[var(--theme-text-muted)] flex flex-col items-center gap-1">
                   <Camera className="w-4 h-4 opacity-70" />
-                  <span>Upload M Studios photos</span>
+                  <span>Add photos &amp; video links</span>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {visiblePhotos.length > 0 && (
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {visiblePhotos.slice(0, 3).map((item) => (
+                        <div
+                          key={item.id}
+                          className="relative aspect-square rounded-lg overflow-hidden bg-[var(--theme-bg-alt)]"
+                        >
+                          <PortfolioMediaTile
+                            item={item}
+                            compactPlay
+                            imgClassName="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {visiblePhotos.length > 0 && visibleVideos.length > 0 && (
+                    <div className="border-t border-[var(--theme-border)]" aria-hidden="true" />
+                  )}
+
+                  {visibleVideos.length > 0 && (
+                    <div
+                      className={`grid gap-1.5 ${
+                        visibleVideos.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                      }`}
+                    >
+                      {visibleVideos.slice(0, 2).map((item) => (
+                        <div
+                          key={item.id}
+                          className="relative aspect-video rounded-lg overflow-hidden bg-[#161618]"
+                        >
+                          <PortfolioMediaTile
+                            item={item}
+                            compactPlay
+                            centerPlay
+                            imgClassName="w-full h-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           )}
+
+          {visibleReviews.length > 0 && (
+            <div className="pt-4 border-t border-[var(--theme-border)] space-y-2.5">
+              <div className="text-[11px] font-semibold tracking-[0.16em] text-[var(--theme-text-muted)] text-center uppercase">
+                Client Reviews
+              </div>
+              <div className="space-y-2.5">
+                {visibleReviews.slice(0, 2).map((rev) => (
+                  <ClientReviewCard
+                    key={rev.id}
+                    review={rev}
+                    compact
+                    radius={draft.appearance.borderRadius || 20}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {draft.appearance.showFooter !== false &&
             (draft.appearance.footerShowTitle !== false ||
               draft.appearance.footerShowTagline !== false) && (() => {

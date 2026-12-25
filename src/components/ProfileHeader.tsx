@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { PortalState } from '../types/portal';
 import { MStudiosMonogram } from './MStudiosMonogram';
@@ -15,9 +15,20 @@ export function ProfileHeader({
   onLocationClick,
 }: ProfileHeaderProps) {
   const [bannerFailed, setBannerFailed] = useState(false);
+  const [bannerLoaded, setBannerLoaded] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   const displayAvatar = portal.profileImageUrl || portal.logoUrl;
+
+  useEffect(() => {
+    setBannerFailed(false);
+    setBannerLoaded(false);
+  }, [portal.bannerUrl]);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [displayAvatar]);
+
   const isEditorialSerif = portal.appearance.typography !== 'modern-clean';
   const showBanner = portal.appearance.showBanner && Boolean(portal.bannerUrl) && !bannerFailed;
 
@@ -33,10 +44,13 @@ export function ProfileHeader({
             src={portal.bannerUrl}
             alt={`${portal.brandTitle} banner`}
             referrerPolicy="no-referrer"
+            onLoad={() => setBannerLoaded(true)}
             onError={() => setBannerFailed(true)}
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+          {bannerLoaded && (
+            <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+          )}
         </div>
       )}
 

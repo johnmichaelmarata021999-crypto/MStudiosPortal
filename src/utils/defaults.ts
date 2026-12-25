@@ -1,4 +1,4 @@
-import { BootloaderFormat, PortalState } from '../types/portal';
+import { PortalState } from '../types/portal';
 import { MEDIA_ASSETS } from './mediaAssets';
 import { DEFAULT_THEME_ID } from './themes';
 
@@ -10,37 +10,6 @@ export const BRAND_COLORS = {
   darkBrown: '#3A3024',
   pureWhite: '#FFFFFF',
 } as const;
-
-export const BOOTLOADER_ASSET = '/assets/m-studios-bootloader.mp4';
-export const UPLOADED_BOOTLOADER_VIDEO =
-  '/uploads/bootloader/1796154645577_gemini_generated_video_3bc53f9e.mp4';
-export const FALLBACK_UPLOADED_BOOTLOADER =
-  '/assets/aistudio/gemini_generated_video_a1e0590f_6d38c463.mp4';
-export const CURRENT_BOOTLOADER_VERSION = 4;
-
-export function resolveBootloaderAssetUrl(rawUrl?: string | null): string {
-  const trimmed = (rawUrl || '').trim();
-  if (!trimmed) return BOOTLOADER_ASSET;
-  if (
-    trimmed.startsWith('/assets/aistudio/') &&
-    trimmed.includes('gemini_generated_video_3bc53f9e')
-  ) {
-    return UPLOADED_BOOTLOADER_VIDEO;
-  }
-  return trimmed;
-}
-
-export const BOOTLOADER_CONFIG: {
-  assetPath: string;
-  format: BootloaderFormat;
-  durationMs: number;
-  fallbackTimeoutMs: number;
-} = {
-  assetPath: BOOTLOADER_ASSET,
-  format: 'mp4',
-  durationMs: 10500,
-  fallbackTimeoutMs: 14000,
-};
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'mstudiosdofficial@gmail.com';
 export const BOOTSTRAPPED_ADMIN_EMAILS = [
@@ -76,11 +45,6 @@ export const INITIAL_PORTAL_STATE: PortalState = {
     showServices: true,
     showPortfolio: true,
     showPromotions: true,
-    bootloaderEnabled: false,
-    bootloaderAsset: BOOTLOADER_ASSET,
-    bootloaderFormat: 'mp4',
-    bootloaderDurationMs: 10500,
-    bootloaderVersion: CURRENT_BOOTLOADER_VERSION,
   },
   links: [
     {
@@ -282,4 +246,5 @@ export const INITIAL_PORTAL_STATE: PortalState = {
   ],
   promotions: [],
   portfolio: [],
+  reviews: [],
 };

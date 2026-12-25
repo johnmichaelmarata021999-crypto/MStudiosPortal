@@ -7,7 +7,7 @@
 4. **Immutable Temporal & Ownership Integrity**: `createdAt` and `updatedAt` are validated against `request.time`; `uid` fields must match `request.auth.uid` on self-creation and remain immutable on update.
 5. **Bounded Payloads & Array Caps**: All string fields have strict `.size()` bounds; portal arrays (`links <= 30`, `socials <= 20`, `services <= 20`, `promotions <= 15`, `portfolio <= 50`) are size-bounded and element-type validated.
 6. **Zero PII Leakage**: `/users/{uid}`, `/inquiries/{id}`, and `/analytics_events/{id}` never permit blanket reads or unauthenticated `list` queries.
-7. **Append-Only Public Events**: Public visitors may only `create` valid `/analytics_events` (no PII) and `/inquiries` (locked to `status == "new"`); they can never read, update, or delete them.
+7. **Append-Only Public Events**: Public visitors may only `create` valid `/analytics_events` (no PII) and `/inquiries` (locked to `status == "new"`); they can never read, update, or delete them. Verified administrators (`isAdmin()`) may delete `/analytics_events` or `/inquiries` records to clear logs or manage submissions.
 
 ## 2. The "Dirty Dozen" Attack Payloads (All Must Return `PERMISSION_DENIED`)
 1. **Anonymous Draft Read**: Unauthenticated `get` on `/portal_states/draft`.

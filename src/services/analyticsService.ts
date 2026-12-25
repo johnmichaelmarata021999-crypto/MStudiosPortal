@@ -7,6 +7,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   AnalyticsEventRecord,
@@ -65,17 +66,54 @@ export async function trackAnalyticsEvent(
   }
 }
 
+function buildSeededDailyActivity(): Array<{ dateKey: string; views: number; clicks: number }> {
+  const days: Array<{ dateKey: string; views: number; clicks: number }> = [];
+  for (let i = 6; i >= 0; i--) {
+    const dt = new Date();
+    dt.setDate(dt.getDate() - i);
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    days.push({ dateKey: key, views: 0, clicks: 0 });
+  }
+  return days;
+}
+
+export function createEmptyAnalyticsSummary(): AnalyticsSummary {
+  return {
+    totalViews: 0,
+    uniqueSessions: 0,
+    totalClicks: 0,
+    clicksByLink: [],
+    popularServices: [],
+    dailyActivity: buildSeededDailyActivity(),
+    recentEvents: [],
+  };
+}
+
+export async function clearAllAnalyticsEvents(): Promise<number> {
+  if (!isFirebaseConfigured) return 0;
+  const path = 'analytics_events';
+  let deletedCount = 0;
+  try {
+    while (true) {
+      const snap = await getDocs(query(collection(db, path), limit(400)));
+      if (snap.empty) break;
+      const batch = writeBatch(db);
+      for (const docSnap of snap.docs) {
+        batch.delete(docSnap.ref);
+      }
+      await batch.commit();
+      deletedCount += snap.size;
+      if (snap.size < 400) break;
+    }
+    return deletedCount;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 export async function fetchAnalyticsSummary(): Promise<AnalyticsSummary> {
   if (!isFirebaseConfigured) {
-    return {
-      totalViews: 0,
-      uniqueSessions: 0,
-      totalClicks: 0,
-      clicksByLink: [],
-      popularServices: [],
-      dailyActivity: [],
-      recentEvents: [],
-    };
+    return createEmptyAnalyticsSummary();
   }
 
   const path = 'analytics_events';

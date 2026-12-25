@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   ExternalLink,
   Eye,
-  Film,
   Gift,
   Globe,
   Images,
@@ -19,11 +18,16 @@ import {
   Save,
   Send,
   Settings,
+  Star,
   Trash2,
   User,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { fetchAnalyticsSummary } from '../services/analyticsService';
+import {
+  clearAllAnalyticsEvents,
+  createEmptyAnalyticsSummary,
+  fetchAnalyticsSummary,
+} from '../services/analyticsService';
 import { logoutUser } from '../services/authService';
 import {
   deleteInquiry,
@@ -52,9 +56,9 @@ import { PortalSettings } from './PortalSettings';
 import { PortfolioManagement } from './PortfolioManagement';
 import { ProfileSettings } from './ProfileSettings';
 import { PromotionsManagement } from './PromotionsManagement';
+import { ReviewsManagement } from './ReviewsManagement';
 import { ServicesManagement } from './ServicesManagement';
 import { SocialMediaManagement } from './SocialMediaManagement';
-import { WelcomeBootloaderManagement } from './WelcomeBootloaderManagement';
 
 type AdminTab =
   | 'overview'
@@ -63,9 +67,9 @@ type AdminTab =
   | 'links'
   | 'services'
   | 'portfolio'
+  | 'reviews'
   | 'socials'
   | 'promotions'
-  | 'bootloader'
   | 'analytics'
   | 'inquiries'
   | 'settings'
@@ -88,14 +92,35 @@ export function AdminDashboard() {
   const [errorBanner, setErrorBanner] = useState('');
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [inquiries, setInquiries] = useState<InquirySubmission[]>([]);
+  const [confirmClearActivity, setConfirmClearActivity] = useState(false);
+  const [clearingActivity, setClearingActivity] = useState(false);
 
   const loadWorkspace = useCallback(async () => {
     setLoadingDraft(true);
     setErrorBanner('');
     try {
+      const purgeFlagKey = 'ms_activity_cleared_20261225_v1';
+      let needsInitialPurge = false;
+      try {
+        needsInitialPurge = Boolean(user) && localStorage.getItem(purgeFlagKey) !== '1';
+      } catch {
+        needsInitialPurge = false;
+      }
+
       const [draftResult, analyticsData, inquiryRows] = await Promise.all([
         getDraftPortal(),
-        fetchAnalyticsSummary().catch(() => null),
+        needsInitialPurge
+          ? clearAllAnalyticsEvents()
+              .then(() => {
+                try {
+                  localStorage.setItem(purgeFlagKey, '1');
+                } catch {
+                  // Ignore storage unavailability
+                }
+                return createEmptyAnalyticsSummary();
+              })
+              .catch(() => fetchAnalyticsSummary().catch(() => null))
+          : fetchAnalyticsSummary().catch(() => null),
         listInquiries().catch(() => []),
       ]);
       setDraft(draftResult.state);
@@ -111,11 +136,26 @@ export function AdminDashboard() {
     } finally {
       setLoadingDraft(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     void loadWorkspace();
   }, [loadWorkspace]);
+
+  const handleClearRecentActivity = async () => {
+    setClearingActivity(true);
+    setErrorBanner('');
+    try {
+      await clearAllAnalyticsEvents();
+      setAnalytics(createEmptyAnalyticsSummary());
+      setConfirmClearActivity(false);
+      setStatusBanner('All recent activity and analytics events have been cleared.');
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to clear recent activity.');
+    } finally {
+      setClearingActivity(false);
+    }
+  };
 
   const updateDraft = (next: PortalState) => {
     setDraft(next);
@@ -194,9 +234,9 @@ export function AdminDashboard() {
     { id: 'links', label: 'Links', shortLabel: 'Links', icon: <Link2 className="w-4 h-4" /> },
     { id: 'services', label: 'Services', shortLabel: 'Services', icon: <Camera className="w-4 h-4" /> },
     { id: 'portfolio', label: 'Portfolio', shortLabel: 'Gallery', icon: <Images className="w-4 h-4" /> },
+    { id: 'reviews', label: 'Client Reviews', shortLabel: 'Reviews', icon: <Star className="w-4 h-4" /> },
     { id: 'socials', label: 'Social Media', shortLabel: 'Socials', icon: <Globe className="w-4 h-4" /> },
     { id: 'promotions', label: 'Promotions', shortLabel: 'Promos', icon: <Gift className="w-4 h-4" /> },
-    { id: 'bootloader', label: 'Intro Screen', shortLabel: 'Intro', icon: <Film className="w-4 h-4" /> },
     { id: 'analytics', label: 'Analytics', shortLabel: 'Stats', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'inquiries', label: newInquiryCount > 0 ? `Inquiries (${newInquiryCount})` : 'Inquiries', shortLabel: 'Inbox', icon: <Inbox className="w-4 h-4" /> },
     { id: 'settings', label: 'Portal Settings', shortLabel: 'Settings', icon: <Settings className="w-4 h-4" /> },
@@ -207,7 +247,12 @@ export function AdminDashboard() {
     { id: 'profile', title: 'Edit Profile', subtitle: 'Logo, name & bio', icon: <User className="w-4 h-4" /> },
     { id: 'appearance', title: 'Color Themes', subtitle: '8 accessible palettes', icon: <Palette className="w-4 h-4" /> },
     { id: 'links', title: 'Portal Buttons', subtitle: `${draft.links.filter((l) => l.enabled).length} active links`, icon: <Link2 className="w-4 h-4" /> },
-    { id: 'portfolio', title: 'Portfolio Gallery', subtitle: `${draft.portfolio.length} photos`, icon: <Images className="w-4 h-4" /> },
+    {
+      id: 'portfolio',
+      title: 'Portfolio Gallery',
+      subtitle: `${draft.portfolio.length} ${draft.portfolio.length === 1 ? 'work' : 'works'}`,
+      icon: <Images className="w-4 h-4" />,
+    },
   ];
 
   return (
@@ -441,9 +486,42 @@ export function AdminDashboard() {
                     </GlassCard>
 
                     <GlassCard opacity={88} blur={16} radius={22} className="p-5 space-y-3">
-                      <h3 className="text-[16px] font-semibold text-[var(--theme-text)]">
-                        Recent Activity
-                      </h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-[16px] font-semibold text-[var(--theme-text)]">
+                          Recent Activity
+                        </h3>
+                        {analytics && analytics.recentEvents.length > 0 && (
+                          confirmClearActivity ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={handleClearRecentActivity}
+                                disabled={clearingActivity}
+                                className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[12px] font-medium hover:bg-red-700 disabled:opacity-60"
+                              >
+                                {clearingActivity ? 'Clearing...' : 'Confirm'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmClearActivity(false)}
+                                disabled={clearingActivity}
+                                className="px-2 py-1 rounded-lg text-[12px] font-medium text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmClearActivity(true)}
+                              className="inline-flex items-center gap-1 text-[12.5px] font-medium text-red-700 hover:underline"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                              <span>Clear all</span>
+                            </button>
+                          )
+                        )}
+                      </div>
                       {analytics && analytics.recentEvents.length > 0 ? (
                         <div className="divide-y divide-[var(--theme-border)]">
                           {analytics.recentEvents.slice(0, 5).map((evt, idx) => (
@@ -504,6 +582,13 @@ export function AdminDashboard() {
                 />
               )}
 
+              {activeTab === 'reviews' && (
+                <ReviewsManagement
+                  items={draft.reviews || []}
+                  onChange={(reviews) => updateDraft({ ...draft, reviews })}
+                />
+              )}
+
               {activeTab === 'socials' && (
                 <SocialMediaManagement
                   socials={draft.socials}
@@ -515,13 +600,6 @@ export function AdminDashboard() {
                 <PromotionsManagement
                   promotions={draft.promotions}
                   onChange={(promotions) => updateDraft({ ...draft, promotions })}
-                />
-              )}
-
-              {activeTab === 'bootloader' && (
-                <WelcomeBootloaderManagement
-                  portalState={draft}
-                  onChange={updateDraft}
                 />
               )}
 
