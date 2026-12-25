@@ -244,8 +244,8 @@ export function ReviewsManagement({ items, onChange }: ReviewsManagementProps) {
                         <Star
                           className="w-4 h-4"
                           style={{
-                            color: star <= ratingValue ? 'var(--theme-gold)' : 'var(--theme-border-strong)',
-                            fill: star <= ratingValue ? 'var(--theme-gold)' : 'transparent',
+                            color: star <= ratingValue ? '#F5B000' : 'var(--theme-border-strong)',
+                            fill: star <= ratingValue ? '#F5B000' : 'transparent',
                           }}
                         />
                       </button>

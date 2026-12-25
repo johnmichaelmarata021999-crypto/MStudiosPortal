@@ -142,8 +142,8 @@ export function ClientReviewCard({
               >
                 <path
                   d="M12 2.5l2.84 5.76 6.36.92-4.6 4.49 1.09 6.33L12 17l-5.69 2.99 1.09-6.33-4.6-4.49 6.36-.92L12 2.5z"
-                  fill={active ? '#C58C36' : 'transparent'}
-                  stroke={active ? '#C58C36' : 'var(--theme-border-strong)'}
+                  fill={active ? '#F5B000' : 'transparent'}
+                  stroke={active ? '#F5B000' : 'var(--theme-border-strong)'}
                   strokeWidth="1.2"
                   strokeLinejoin="round"
                 />
