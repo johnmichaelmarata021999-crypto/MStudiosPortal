@@ -1,8 +1,29 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, ChevronRight } from 'lucide-react';
-import { AppearanceSettings, LinkAnimationType, PortalLink } from '../types/portal';
+import {
+  AppearanceSettings,
+  LinkAnimationType,
+  LinkEdgeLightType,
+  PortalLink,
+} from '../types/portal';
 import { sanitizeExternalUrl } from '../utils/urlSafety';
 import { resolveLinkIcon } from './IconResolver';
+
+export const LINK_EDGE_LIGHT_OPTIONS: {
+  value: LinkEdgeLightType;
+  label: string;
+  hint: string;
+}[] = [
+  { value: 'none', label: 'None', hint: 'Off' },
+  { value: 'running-gold', label: 'Champagne', hint: 'Dual gold beam' },
+  { value: 'running-white', label: 'Starlight', hint: 'Crisp white arc' },
+  { value: 'running-aurora', label: 'Aurora', hint: 'Pastel mist arc' },
+  { value: 'running-ocean', label: 'Ocean Ice', hint: 'Cool blue beams' },
+  { value: 'running-rose', label: 'Rose Gold', hint: 'Blush & gold' },
+  { value: 'neon-pulse', label: 'Neon Glow', hint: 'Breathing border' },
+  { value: 'rainbow-prism', label: 'Prism', hint: 'Soft spectrum' },
+  { value: 'spark-chase', label: 'Twin Sparks', hint: '4 chasing glints' },
+];
 
 export const LINK_ANIMATION_OPTIONS: {
   value: LinkAnimationType;
@@ -10,12 +31,11 @@ export const LINK_ANIMATION_OPTIONS: {
   hint: string;
 }[] = [
   { value: 'none', label: 'None', hint: 'Static' },
-  { value: 'running-light', label: 'Running Light', hint: 'Edge beam' },
   { value: 'breathe', label: 'Breathe', hint: 'Soft scale' },
   { value: 'wiggle', label: 'Wiggle', hint: 'Gentle tilt' },
   { value: 'float', label: 'Float', hint: 'Slow lift' },
   { value: 'shimmer', label: 'Shimmer', hint: 'Light sheen' },
-  { value: 'glow', label: 'Glow', hint: 'Soft halo' },
+  { value: 'glow', label: 'Aura', hint: 'Shadow bloom' },
   { value: 'pulse', label: 'Pulse', hint: 'Heartbeat' },
   { value: 'bounce', label: 'Bounce', hint: 'Soft hop' },
   { value: 'sway', label: 'Sway', hint: 'Side drift' },
@@ -23,11 +43,10 @@ export const LINK_ANIMATION_OPTIONS: {
 
 const LINK_ANIMATION_CLASSES: Record<LinkAnimationType, string> = {
   none: '',
-  'running-light': 'ms-link-anim-running-light',
   breathe: 'ms-link-anim-breathe',
   wiggle: 'ms-link-anim-wiggle',
   float: 'ms-link-anim-float',
-  shimmer: 'ms-link-anim-shimmer',
+  shimmer: '',
   glow: 'ms-link-anim-glow',
   pulse: 'ms-link-anim-pulse',
   bounce: 'ms-link-anim-bounce',
@@ -53,10 +72,13 @@ export function LinkButton({
   const styleType = link.style || appearance.defaultButtonStyle || 'premium-glass';
   const radius = Math.min(28, Math.max(12, appearance.borderRadius || 22));
   const blur = Math.min(36, Math.max(6, appearance.blurIntensity ?? 20));
-  const animationKey: LinkAnimationType = link.animation || 'none';
+  const isLegacyRunning = (link.animation as string) === 'running-light';
+  const edgeLightKey: LinkEdgeLightType = link.edgeLight || (isLegacyRunning ? 'running-gold' : 'none');
+  const animationKey: LinkAnimationType = isLegacyRunning ? 'none' : link.animation || 'none';
   const animationsActive = forceAnimate || appearance.animationsEnabled !== false;
   const animationClass = animationsActive ? LINK_ANIMATION_CLASSES[animationKey] || '' : '';
-  const showRunningLight = animationsActive && animationKey === 'running-light';
+  const showShimmer = animationsActive && animationKey === 'shimmer';
+  const showEdgeLight = animationsActive && edgeLightKey !== 'none';
 
   const safeHref = sanitizeExternalUrl(link.url);
   const hasRealExternalUrl =
@@ -100,18 +122,26 @@ export function LinkButton({
       rel={hasRealExternalUrl && link.openInNewTab ? 'noopener noreferrer' : undefined}
       onClick={(e) => onActivate(link, e)}
       style={inlineStyle}
-      className={`group w-full flex items-center justify-between gap-3 border transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)] focus-visible:outline-offset-2 ${
+      className={`group relative w-full flex items-center justify-between gap-3 border transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.985] focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)] focus-visible:outline-offset-2 ${
         compact ? 'px-3.5 py-2.5 min-h-[54px]' : 'px-4 py-3.5 min-h-[64px]'
       } ${isUnconfiguredExternal ? 'opacity-75' : ''} ${animationClass}`}
     >
-      {showRunningLight && (
+      {showShimmer && (
         <span
           aria-hidden="true"
-          className="ms-running-light-wrap"
+          className="ms-shimmer-layer"
+          style={{ borderRadius: `${radius}px` }}
+        />
+      )}
+
+      {showEdgeLight && (
+        <span
+          aria-hidden="true"
+          className={`ms-edge-light-wrap ms-edge-light-${edgeLightKey}`}
           style={{ borderRadius: `${radius}px` }}
         >
-          <span className="ms-running-light-ring">
-            <span className="ms-running-light-beam" />
+          <span className="ms-edge-light-ring">
+            <span className="ms-edge-light-beam" />
           </span>
         </span>
       )}

@@ -8,6 +8,7 @@ import {
   Star,
   Trash2,
   Upload,
+  Zap,
 } from 'lucide-react';
 import { uploadStudioImage } from '../services/uploadService';
 import {
@@ -15,12 +16,17 @@ import {
   ButtonStyleType,
   LinkActionType,
   LinkAnimationType,
+  LinkEdgeLightType,
   PortalLink,
 } from '../types/portal';
 import { GlassButton } from '../components/GlassButton';
 import { GlassCard } from '../components/GlassCard';
 import { LINK_ICON_OPTIONS, resolveLinkIcon } from '../components/IconResolver';
-import { LINK_ANIMATION_OPTIONS, LinkButton } from '../components/LinkButton';
+import {
+  LINK_ANIMATION_OPTIONS,
+  LINK_EDGE_LIGHT_OPTIONS,
+  LinkButton,
+} from '../components/LinkButton';
 
 interface LinkManagementProps {
   links: PortalLink[];
@@ -69,6 +75,7 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
       thumbnailUrl: '',
       enabled: true,
       style: 'standard-glass',
+      edgeLight: 'none',
       animation: 'none',
       featured: false,
       openInNewTab: true,
@@ -207,7 +214,15 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                       {link.actionType === 'external'
                         ? link.url || 'No destination URL set yet'
                         : `Action: ${link.actionType}`}
-                      {link.animation && link.animation !== 'none'
+                      {link.edgeLight && link.edgeLight !== 'none'
+                        ? ` · ${
+                            LINK_EDGE_LIGHT_OPTIONS.find((e) => e.value === link.edgeLight)
+                              ?.label || link.edgeLight
+                          } Edge`
+                        : ''}
+                      {link.animation &&
+                      link.animation !== 'none' &&
+                      (link.animation as string) !== 'running-light'
                         ? ` · ${
                             LINK_ANIMATION_OPTIONS.find((a) => a.value === link.animation)?.label ||
                             link.animation
@@ -254,21 +269,36 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                   {/* Live Button Preview */}
                   {appearance && (
                     <div className="p-4 rounded-2xl bg-[#F2E9DC]/70 border border-[#C8B69D]/40 overflow-visible">
-                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                         <div className="text-[10px] uppercase tracking-[0.14em] text-[#78664F]">
                           Button Preview
                         </div>
-                        {link.animation && link.animation !== 'none' && (
-                          <div className="inline-flex items-center gap-1 text-[10px] font-medium text-[#514536]">
-                            <Sparkles className="w-3 h-3" />
-                            <span>
-                              {
-                                LINK_ANIMATION_OPTIONS.find((a) => a.value === link.animation)
-                                  ?.label
-                              }
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] font-medium text-[#514536]">
+                          {link.edgeLight && link.edgeLight !== 'none' && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF]/85 border border-[#C8B69D]/55">
+                              <Zap className="w-3 h-3" />
+                              <span>
+                                {
+                                  LINK_EDGE_LIGHT_OPTIONS.find((e) => e.value === link.edgeLight)
+                                    ?.label
+                                }
+                              </span>
                             </span>
-                          </div>
-                        )}
+                          )}
+                          {link.animation &&
+                            link.animation !== 'none' &&
+                            (link.animation as string) !== 'running-light' && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FFFFFF]/85 border border-[#C8B69D]/55">
+                                <Sparkles className="w-3 h-3" />
+                                <span>
+                                  {
+                                    LINK_ANIMATION_OPTIONS.find((a) => a.value === link.animation)
+                                      ?.label
+                                  }
+                                </span>
+                              </span>
+                            )}
+                        </div>
                       </div>
                       <LinkButton
                         link={link}
@@ -383,52 +413,115 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                       </select>
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#514536]">
-                          <Sparkles className="w-3.5 h-3.5 text-[#78664F]" />
-                          <span>Soft Animation</span>
-                        </label>
-                        <span className="text-[11px] text-[#78664F]">
-                          Edge lights &amp; soft motion presets
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                        {LINK_ANIMATION_OPTIONS.map((opt) => {
-                          const active = (link.animation || 'none') === opt.value;
-                          return (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() =>
-                                handleUpdate(link.id, {
-                                  animation: opt.value as LinkAnimationType,
-                                })
-                              }
-                              className={`px-2.5 py-2 rounded-xl border text-left transition-colors min-h-[46px] ${
-                                active
-                                  ? 'bg-[#514536] text-[#FFFFFF] border-[#514536]'
-                                  : 'bg-[#FFFFFF]/85 text-[#514536] border-[#C8B69D]/55 hover:border-[#78664F]'
-                              }`}
-                            >
-                              <div className="text-xs font-semibold leading-tight truncate">
-                                {opt.label}
-                              </div>
-                              <div
-                                className={`text-[10px] leading-tight mt-0.5 truncate ${
-                                  active ? 'text-[#F2E9DC]/85' : 'text-[#78664F]'
+                    <div className="sm:col-span-2 pt-1 space-y-4">
+                      {/* Section 1: Edge Lights (8 presets + None) */}
+                      <div className="p-3.5 rounded-2xl bg-[#F2E9DC]/55 border border-[#C8B69D]/40">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#514536]">
+                            <Zap className="w-3.5 h-3.5 text-[#78664F]" />
+                            <span>Edge Lights</span>
+                          </label>
+                          <span className="text-[11px] text-[#78664F]">
+                            8 pill border light presets
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {LINK_EDGE_LIGHT_OPTIONS.map((opt) => {
+                            const currentEdge =
+                              link.edgeLight ||
+                              ((link.animation as string) === 'running-light'
+                                ? 'running-gold'
+                                : 'none');
+                            const active = currentEdge === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() =>
+                                  handleUpdate(link.id, {
+                                    edgeLight: opt.value as LinkEdgeLightType,
+                                    animation:
+                                      (link.animation as string) === 'running-light'
+                                        ? 'none'
+                                        : link.animation,
+                                  })
+                                }
+                                className={`px-2.5 py-2 rounded-xl border text-left transition-colors min-h-[46px] ${
+                                  active
+                                    ? 'bg-[#514536] text-[#FFFFFF] border-[#514536]'
+                                    : 'bg-[#FFFFFF]/88 text-[#514536] border-[#C8B69D]/55 hover:border-[#78664F]'
                                 }`}
                               >
-                                {opt.hint}
-                              </div>
-                            </button>
-                          );
-                        })}
+                                <div className="text-xs font-semibold leading-tight truncate">
+                                  {opt.label}
+                                </div>
+                                <div
+                                  className={`text-[10px] leading-tight mt-0.5 truncate ${
+                                    active ? 'text-[#F2E9DC]/85' : 'text-[#78664F]'
+                                  }`}
+                                >
+                                  {opt.hint}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
+
+                      {/* Section 2: Soft Motion Presets (8 presets + None) */}
+                      <div className="p-3.5 rounded-2xl bg-[#F2E9DC]/55 border border-[#C8B69D]/40">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#514536]">
+                            <Sparkles className="w-3.5 h-3.5 text-[#78664F]" />
+                            <span>Soft Motion Presets</span>
+                          </label>
+                          <span className="text-[11px] text-[#78664F]">
+                            8 gentle motion presets
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          {LINK_ANIMATION_OPTIONS.map((opt) => {
+                            const currentAnim =
+                              (link.animation as string) === 'running-light'
+                                ? 'none'
+                                : link.animation || 'none';
+                            const active = currentAnim === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() =>
+                                  handleUpdate(link.id, {
+                                    animation: opt.value as LinkAnimationType,
+                                  })
+                                }
+                                className={`px-2.5 py-2 rounded-xl border text-left transition-colors min-h-[46px] ${
+                                  active
+                                    ? 'bg-[#514536] text-[#FFFFFF] border-[#514536]'
+                                    : 'bg-[#FFFFFF]/88 text-[#514536] border-[#C8B69D]/55 hover:border-[#78664F]'
+                                }`}
+                              >
+                                <div className="text-xs font-semibold leading-tight truncate">
+                                  {opt.label}
+                                </div>
+                                <div
+                                  className={`text-[10px] leading-tight mt-0.5 truncate ${
+                                    active ? 'text-[#F2E9DC]/85' : 'text-[#78664F]'
+                                  }`}
+                                >
+                                  {opt.hint}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       {appearance && appearance.animationsEnabled === false && (
-                        <p className="mt-1.5 text-[11px] text-[#78664F]">
-                          Global animations are currently off in Appearance settings. Turn them on to show on the live page.
+                        <p className="text-[11px] text-[#78664F]">
+                          Global animations are currently off in Appearance settings. Turn them on to show edge lights and motion on the live page.
                         </p>
                       )}
                     </div>

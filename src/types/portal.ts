@@ -7,9 +7,19 @@ export type ButtonStyleType =
   | 'image-thumbnail'
   | 'featured-promo';
 
+export type LinkEdgeLightType =
+  | 'none'
+  | 'running-gold'
+  | 'running-white'
+  | 'running-aurora'
+  | 'running-ocean'
+  | 'running-rose'
+  | 'neon-pulse'
+  | 'rainbow-prism'
+  | 'spark-chase';
+
 export type LinkAnimationType =
   | 'none'
-  | 'running-light'
   | 'breathe'
   | 'wiggle'
   | 'float'
@@ -101,6 +111,7 @@ export interface PortalLink {
   thumbnailUrl?: string;
   enabled: boolean;
   style: ButtonStyleType;
+  edgeLight?: LinkEdgeLightType;
   animation?: LinkAnimationType;
   featured: boolean;
   openInNewTab: boolean;

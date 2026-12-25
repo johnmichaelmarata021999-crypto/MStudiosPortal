@@ -60,7 +60,7 @@
         },
         "links": {
           "type": "array",
-          "description": "Bounded list of up to 30 portal link buttons, each supporting an optional soft animation preset (none, running-light, breathe, wiggle, float, shimmer, glow, pulse, bounce, sway)."
+          "description": "Bounded list of up to 30 portal link buttons, each supporting independent edgeLight (none, running-gold, running-white, running-aurora, running-ocean, running-rose, neon-pulse, rainbow-prism, spark-chase) and animation (none, breathe, wiggle, float, shimmer, glow, pulse, bounce, sway) presets."
         },
         "socials": {
           "type": "array",

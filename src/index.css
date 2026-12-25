@@ -334,12 +334,16 @@
   will-change: transform;
 }
 
-.ms-link-anim-shimmer {
-  position: relative;
+.ms-shimmer-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.ms-link-anim-shimmer::after {
+.ms-shimmer-layer::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -373,6 +377,7 @@
   will-change: transform;
 }
 
+/* 8 Distinct Perimeter Edge Light Presets */
 @keyframes msRunningLightSpin {
   0% {
     transform: translate(-50%, -50%) rotate(0deg);
@@ -382,20 +387,24 @@
   }
 }
 
-.ms-link-anim-running-light {
-  position: relative;
+@keyframes msNeonEdgePulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
-.ms-running-light-wrap {
+.ms-edge-light-wrap {
   position: absolute;
   inset: -1.5px;
   border-radius: inherit;
   pointer-events: none;
   z-index: 2;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--theme-gold) 70%, rgba(255, 255, 255, 0.85)));
 }
 
-.ms-running-light-ring {
+.ms-edge-light-ring {
   position: absolute;
   inset: 0;
   padding: 2.5px;
@@ -411,7 +420,7 @@
   mask-composite: exclude;
 }
 
-.ms-running-light-beam {
+.ms-edge-light-beam {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -419,6 +428,15 @@
   min-width: 480px;
   aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%) rotate(0deg);
+  animation: msRunningLightSpin 3.6s linear infinite;
+  will-change: transform;
+}
+
+/* 1. Champagne Gold (dual comet) */
+.ms-edge-light-running-gold {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--theme-gold) 72%, rgba(255, 255, 255, 0.8)));
+}
+.ms-edge-light-running-gold .ms-edge-light-beam {
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
@@ -434,11 +452,159 @@
     #ffffff 354deg,
     var(--theme-gold) 360deg
   );
-  animation: msRunningLightSpin 3.6s linear infinite;
-  will-change: transform;
+  animation-duration: 3.6s;
 }
 
-/* Pause idle animation gently while hovering or focusing so tapping feels steady */
+/* 2. Starlight White (crisp single comet) */
+.ms-edge-light-running-white {
+  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.85));
+}
+.ms-edge-light-running-white .ms-edge-light-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 235deg,
+    rgba(255, 255, 255, 0.25) 285deg,
+    rgba(255, 255, 255, 0.78) 332deg,
+    #ffffff 352deg,
+    rgba(255, 255, 255, 0.5) 358deg,
+    transparent 360deg
+  );
+  animation-duration: 2.9s;
+}
+
+/* 3. Aurora (soft champagne / blush / sky arc) */
+.ms-edge-light-running-aurora {
+  filter: drop-shadow(0 0 5px rgba(186, 214, 240, 0.7));
+}
+.ms-edge-light-running-aurora .ms-edge-light-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 55deg,
+    rgba(246, 204, 216, 0.75) 110deg,
+    rgba(255, 246, 224, 0.95) 165deg,
+    rgba(167, 216, 232, 0.88) 215deg,
+    rgba(205, 190, 245, 0.65) 260deg,
+    transparent 310deg,
+    transparent 360deg
+  );
+  animation-duration: 4.4s;
+}
+
+/* 4. Ocean Ice (dual cool blue beams) */
+.ms-edge-light-running-ocean {
+  filter: drop-shadow(0 0 4.5px rgba(96, 178, 245, 0.75));
+}
+.ms-edge-light-running-ocean .ms-edge-light-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 100deg,
+    rgba(56, 152, 235, 0.55) 138deg,
+    #88d1ff 164deg,
+    #ffffff 175deg,
+    #3898eb 181deg,
+    transparent 189deg,
+    transparent 280deg,
+    rgba(56, 152, 235, 0.55) 318deg,
+    #88d1ff 344deg,
+    #ffffff 355deg,
+    #3898eb 360deg
+  );
+  animation-duration: 3.3s;
+}
+
+/* 5. Rose Gold (warm blush & gold dual beams) */
+.ms-edge-light-running-rose {
+  filter: drop-shadow(0 0 4.5px rgba(232, 162, 172, 0.75));
+}
+.ms-edge-light-running-rose .ms-edge-light-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 95deg,
+    rgba(218, 134, 150, 0.5) 132deg,
+    #f0b6c0 160deg,
+    #fff6f2 174deg,
+    #d4a276 180deg,
+    transparent 188deg,
+    transparent 275deg,
+    rgba(218, 134, 150, 0.5) 312deg,
+    #f0b6c0 340deg,
+    #fff6f2 354deg,
+    #d4a276 360deg
+  );
+  animation-duration: 3.7s;
+}
+
+/* 6. Neon Glow (steady breathing full-perimeter halo) */
+.ms-edge-light-neon-pulse {
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--theme-gold) 85%, #ffffff));
+  animation: msNeonEdgePulse 2.8s ease-in-out infinite;
+}
+.ms-edge-light-neon-pulse .ms-edge-light-beam {
+  width: 100%;
+  min-width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  animation: none;
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    var(--theme-gold) 45%,
+    #ffffff 75%,
+    var(--theme-gold) 100%
+  );
+}
+
+/* 7. Prism (continuous soft pastel spectrum) */
+.ms-edge-light-rainbow-prism {
+  filter: drop-shadow(0 0 4.5px rgba(255, 224, 198, 0.65));
+}
+.ms-edge-light-rainbow-prism .ms-edge-light-beam {
+  background: conic-gradient(
+    from 0deg,
+    #f6b8c6 0deg,
+    #f9dfb4 60deg,
+    #c8e9d6 120deg,
+    #b7ddf5 180deg,
+    #cfc2f4 240deg,
+    #f2bcd9 300deg,
+    #f6b8c6 360deg
+  );
+  animation-duration: 5.5s;
+}
+
+/* 8. Twin Sparks (four crisp chasing glints) */
+.ms-edge-light-spark-chase {
+  filter: drop-shadow(0 0 4px rgba(255, 240, 200, 0.85));
+}
+.ms-edge-light-spark-chase .ms-edge-light-beam {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 58deg,
+    rgba(255, 218, 148, 0.45) 74deg,
+    #ffffff 86deg,
+    transparent 92deg,
+    transparent 148deg,
+    rgba(255, 218, 148, 0.45) 164deg,
+    #ffffff 176deg,
+    transparent 182deg,
+    transparent 238deg,
+    rgba(255, 218, 148, 0.45) 254deg,
+    #ffffff 266deg,
+    transparent 272deg,
+    transparent 328deg,
+    rgba(255, 218, 148, 0.45) 344deg,
+    #ffffff 356deg,
+    transparent 360deg
+  );
+  animation-duration: 4.8s;
+}
+
+/* Pause idle animations gently while hovering or focusing so tapping feels steady */
 .ms-link-anim-breathe:hover,
 .ms-link-anim-wiggle:hover,
 .ms-link-anim-float:hover,
@@ -456,13 +622,12 @@
   animation-play-state: paused;
 }
 
-.ms-link-anim-shimmer:hover::after,
-.ms-link-anim-shimmer:focus-visible::after {
-  animation-play-state: paused;
-}
-
-.ms-link-anim-running-light:hover .ms-running-light-beam,
-.ms-link-anim-running-light:focus-visible .ms-running-light-beam {
+a:hover > .ms-shimmer-layer::after,
+a:focus-visible > .ms-shimmer-layer::after,
+a:hover > .ms-edge-light-wrap,
+a:focus-visible > .ms-edge-light-wrap,
+a:hover > .ms-edge-light-wrap .ms-edge-light-beam,
+a:focus-visible > .ms-edge-light-wrap .ms-edge-light-beam {
   animation-play-state: paused;
 }
 
@@ -481,12 +646,13 @@
   .ms-link-anim-pulse,
   .ms-link-anim-bounce,
   .ms-link-anim-sway,
-  .ms-link-anim-shimmer::after,
-  .ms-running-light-beam {
+  .ms-shimmer-layer::after,
+  .ms-edge-light-wrap,
+  .ms-edge-light-beam {
     animation: none !important;
     transition: none !important;
   }
-  .ms-running-light-wrap {
+  .ms-edge-light-wrap {
     display: none;
   }
 }

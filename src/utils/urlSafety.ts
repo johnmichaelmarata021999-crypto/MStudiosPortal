@@ -4,9 +4,19 @@ import { DEFAULT_THEME_ID, PORTAL_THEMES, ThemeId } from './themes';
 
 const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 const VALID_THEME_IDS = new Set<string>(PORTAL_THEMES.map((t) => t.id));
+const VALID_LINK_EDGE_LIGHTS = new Set<string>([
+  'none',
+  'running-gold',
+  'running-white',
+  'running-aurora',
+  'running-ocean',
+  'running-rose',
+  'neon-pulse',
+  'rainbow-prism',
+  'spark-chase',
+]);
 const VALID_LINK_ANIMATIONS = new Set<string>([
   'none',
-  'running-light',
   'breathe',
   'wiggle',
   'float',
@@ -140,21 +150,33 @@ export function sanitizePortalPayload(state: PortalState, updatedByUid: string) 
       ),
       bootloaderVersion: CURRENT_BOOTLOADER_VERSION,
     },
-    links: (state.links || []).slice(0, 30).map((item, idx) => ({
-      id: clampText(item.id || `link-${idx}`, 64),
-      title: clampText((item.title || '').trim() || 'Studio Link', 100),
-      url: item.url?.trim() ? clampText(sanitizeExternalUrl(item.url), 1000) : '',
-      description: clampText(item.description || '', 180),
-      icon: clampText(item.icon || 'Link', 40),
-      thumbnailUrl: sanitizeImageUrl(item.thumbnailUrl || '', 120000),
-      enabled: Boolean(item.enabled),
-      style: item.style || 'standard-glass',
-      animation: VALID_LINK_ANIMATIONS.has(item.animation || '') ? item.animation : 'none',
-      featured: Boolean(item.featured),
-      openInNewTab: Boolean(item.openInNewTab),
-      actionType: item.actionType || 'external',
-      order: idx,
-    })),
+    links: (state.links || []).slice(0, 30).map((item, idx) => {
+      const isLegacyRunning = (item.animation as string) === 'running-light';
+      const resolvedEdgeLight = VALID_LINK_EDGE_LIGHTS.has(item.edgeLight || '')
+        ? item.edgeLight
+        : isLegacyRunning
+          ? 'running-gold'
+          : 'none';
+      const resolvedAnimation = VALID_LINK_ANIMATIONS.has(item.animation || '')
+        ? item.animation
+        : 'none';
+      return {
+        id: clampText(item.id || `link-${idx}`, 64),
+        title: clampText((item.title || '').trim() || 'Studio Link', 100),
+        url: item.url?.trim() ? clampText(sanitizeExternalUrl(item.url), 1000) : '',
+        description: clampText(item.description || '', 180),
+        icon: clampText(item.icon || 'Link', 40),
+        thumbnailUrl: sanitizeImageUrl(item.thumbnailUrl || '', 120000),
+        enabled: Boolean(item.enabled),
+        style: item.style || 'standard-glass',
+        edgeLight: resolvedEdgeLight,
+        animation: resolvedAnimation,
+        featured: Boolean(item.featured),
+        openInNewTab: Boolean(item.openInNewTab),
+        actionType: item.actionType || 'external',
+        order: idx,
+      };
+    }),
     socials: (state.socials || []).slice(0, 20).map((item, idx) => ({
       id: clampText(item.id || `soc-${idx}`, 64),
       platform: item.platform,
