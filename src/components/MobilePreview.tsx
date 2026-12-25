@@ -102,7 +102,7 @@ export function MobilePreview({ draft }: MobilePreviewProps) {
           />
         )}
 
-        <div className="h-full overflow-y-auto px-4 pt-4 pb-10 space-y-5">
+        <div className="h-full overflow-y-auto ms-no-scrollbar px-4 pt-4 pb-10 space-y-5">
           <ProfileHeader portal={draft} compact={device === 'mobile'} />
 
           <SocialIcons socials={draft.socials} compact />

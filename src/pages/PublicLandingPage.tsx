@@ -189,7 +189,7 @@ export function PublicLandingPage() {
       )}
 
       {/* Centered Mobile-First M Studios Portal */}
-      <main className="w-full max-w-[440px] mx-auto px-5 pt-2 pb-16 space-y-6">
+      <main className="w-full max-w-[430px] mx-auto px-5 pt-2 pb-16 space-y-6">
         <section className={animationsClass}>
           <ProfileHeader
             portal={portal}
@@ -355,74 +355,54 @@ export function PublicLandingPage() {
           </section>
         )}
 
-        {/* Selected Portfolio (toggled in Admin) */}
+        {/* Clean Mobile-First Portfolio Grid (toggled in Admin) */}
         {portal.appearance.showPortfolio && (
-          <section id="portfolio" className={`pt-4 space-y-3.5 ${animationsClass}`}>
-            <div className="flex items-end justify-between gap-3 px-1">
-              <div>
-                <h2 className="font-brand-serif text-[26px] font-semibold text-[var(--theme-text)] leading-tight">
-                  Selected Portfolio
-                </h2>
-                <p className="text-[14px] text-[var(--theme-text-muted)] mt-0.5">
-                  Our curated photography archive
-                </p>
-              </div>
-              <Link
-                to="/portfolio"
-                className="text-[14px] font-semibold text-[var(--theme-text)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0 pb-0.5"
-              >
-                Full gallery
-              </Link>
-            </div>
+          <section id="portfolio" className={`pt-2 space-y-3.5 ${animationsClass}`}>
+            <h2 className="text-[12px] font-semibold tracking-[0.18em] text-[var(--theme-text-muted)] text-center uppercase">
+              Portfolio
+            </h2>
 
             {visiblePortfolio.length === 0 ? (
-              <GlassCard
-                opacity={portal.appearance.cardOpacity}
-                blur={portal.appearance.blurIntensity}
-                radius={portal.appearance.borderRadius}
-                className="p-7 text-center space-y-2"
-              >
-                <div className="w-11 h-11 rounded-2xl mx-auto bg-[var(--theme-accent-soft)] border border-[var(--theme-border)] flex items-center justify-center text-[var(--theme-text)]">
-                  <Camera className="w-5 h-5" />
-                </div>
-                <p className="font-brand-serif text-[22px] font-semibold text-[var(--theme-text)]">
-                  Gallery Updating Soon
+              <div className="p-6 rounded-2xl bg-[var(--theme-surface)] border border-dashed border-[var(--theme-border-strong)] text-center space-y-1.5">
+                <Camera className="w-5 h-5 mx-auto text-[var(--theme-text-muted)] opacity-75" />
+                <p className="text-[13px] font-medium text-[var(--theme-text-muted)]">
+                  Gallery updating soon
                 </p>
-                <p className="text-[14px] text-[var(--theme-text-muted)] max-w-[34ch] mx-auto leading-relaxed">
-                  Authentic M Studios photographs will appear here as soon as new collections are published.
-                </p>
-              </GlassCard>
+              </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {visiblePortfolio.slice(0, 6).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      void trackAnalyticsEvent('portfolio_view', item.id, item.title);
-                      setLightboxItem(item);
-                    }}
-                    className={`group relative overflow-hidden rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg-alt)] text-left focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)] ${
-                      item.aspectRatio === 'landscape'
-                        ? 'col-span-2 aspect-[16/10]'
-                        : item.aspectRatio === 'square'
-                          ? 'aspect-square'
-                          : 'aspect-[3/4]'
-                    }`}
-                  >
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent text-white">
-                      <div className="text-[13px] font-semibold truncate">{item.title}</div>
-                      <div className="text-[11.5px] text-white/85 truncate">{item.category}</div>
-                    </div>
-                  </button>
-                ))}
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-2">
+                  {visiblePortfolio.slice(0, 9).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={item.title || 'Open portfolio photo'}
+                      onClick={() => {
+                        void trackAnalyticsEvent('portfolio_view', item.id, item.title);
+                        setLightboxItem(item);
+                      }}
+                      className="group aspect-square overflow-hidden rounded-xl bg-[var(--theme-bg-alt)] focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)]"
+                    >
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title || 'M Studios photograph'}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </button>
+                  ))}
+                </div>
+                {visiblePortfolio.length > 9 && (
+                  <div className="text-center pt-1">
+                    <Link
+                      to="/portfolio"
+                      className="inline-flex items-center text-[13px] font-semibold text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] underline underline-offset-4 min-h-[36px]"
+                    >
+                      View all photos
+                    </Link>
+                  </div>
+                )}
               </div>
             )}
           </section>
