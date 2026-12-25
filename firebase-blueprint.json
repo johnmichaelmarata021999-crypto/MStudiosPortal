@@ -56,7 +56,7 @@
         },
         "appearance": {
           "type": "object",
-          "description": "Theme and glassmorphism settings including themeId, backgroundColor, backgroundImageUrl, accentColor, cardOpacity, blurIntensity, borderRadius, spacing, animationsEnabled, defaultButtonStyle, typography, section toggles, and bootloader settings."
+          "description": "Theme and glassmorphism settings including themeId, backgroundColor, backgroundImageUrl, accentColor, cardOpacity, blurIntensity, borderRadius, spacing, animationsEnabled, defaultButtonStyle, typography, section toggles, footer settings (showFooter, footerTitle, footerTagline, footerShowTitle, footerShowTagline, footerShowServices, footerShowPortfolio, footerShowShareQr), and bootloader settings."
         },
         "links": {
           "type": "array",

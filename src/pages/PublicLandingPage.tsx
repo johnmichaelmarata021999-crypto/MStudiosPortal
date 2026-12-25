@@ -427,30 +427,54 @@ export function PublicLandingPage() {
           </section>
         )}
 
-        {/* Quiet Footer */}
-        <footer className="pt-8 border-t border-[var(--theme-border)] text-center space-y-2">
-          <div className="font-brand-serif text-[20px] font-semibold text-[var(--theme-text)] tracking-wide">
-            {portal.brandTitle || 'M Studios'}
-          </div>
-          <p className="text-[12.5px] tracking-[0.12em] text-[var(--theme-text-muted)] uppercase">
-            {portal.tagline || 'Capturing moments. Creating memories.'}
-          </p>
-          <div className="pt-1 flex flex-wrap items-center justify-center gap-4 text-[14px] text-[var(--theme-text-muted)]">
-            <Link to="/services" className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center">
-              Services
-            </Link>
-            <Link to="/portfolio" className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center">
-              Portfolio
-            </Link>
-            <button
-              type="button"
-              onClick={() => setShareOpen(true)}
-              className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center"
-            >
-              Share QR
-            </button>
-          </div>
-        </footer>
+        {/* Quiet Customizable Footer */}
+        {portal.appearance.showFooter !== false && (
+          <footer className="pt-8 border-t border-[var(--theme-border)] text-center space-y-2">
+            {portal.appearance.footerShowTitle !== false && (
+              <div className="font-brand-serif text-[20px] font-semibold text-[var(--theme-text)] tracking-wide">
+                {portal.appearance.footerTitle?.trim() || portal.brandTitle || 'M Studios'}
+              </div>
+            )}
+            {portal.appearance.footerShowTagline !== false && (
+              <p className="text-[12.5px] tracking-[0.12em] text-[var(--theme-text-muted)] uppercase">
+                {portal.appearance.footerTagline?.trim() ||
+                  portal.tagline ||
+                  'Capturing moments. Creating memories.'}
+              </p>
+            )}
+            {(portal.appearance.footerShowServices !== false ||
+              portal.appearance.footerShowPortfolio !== false ||
+              portal.appearance.footerShowShareQr !== false) && (
+              <div className="pt-1 flex flex-wrap items-center justify-center gap-4 text-[14px] text-[var(--theme-text-muted)]">
+                {portal.appearance.footerShowServices !== false && (
+                  <Link
+                    to="/services"
+                    className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center"
+                  >
+                    Services
+                  </Link>
+                )}
+                {portal.appearance.footerShowPortfolio !== false && (
+                  <Link
+                    to="/portfolio"
+                    className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center"
+                  >
+                    Portfolio
+                  </Link>
+                )}
+                {portal.appearance.footerShowShareQr !== false && (
+                  <button
+                    type="button"
+                    onClick={() => setShareOpen(true)}
+                    className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center"
+                  >
+                    Share QR
+                  </button>
+                )}
+              </div>
+            )}
+          </footer>
+        )}
       </main>
 
       <BookingContactModal

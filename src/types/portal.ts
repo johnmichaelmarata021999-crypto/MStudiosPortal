@@ -180,6 +180,14 @@ export interface AppearanceSettings {
   showServices: boolean;
   showPortfolio: boolean;
   showPromotions: boolean;
+  showFooter?: boolean;
+  footerTitle?: string;
+  footerTagline?: string;
+  footerShowTitle?: boolean;
+  footerShowTagline?: boolean;
+  footerShowServices?: boolean;
+  footerShowPortfolio?: boolean;
+  footerShowShareQr?: boolean;
   bootloaderEnabled: boolean;
   bootloaderAsset: string;
   bootloaderFormat: BootloaderFormat;

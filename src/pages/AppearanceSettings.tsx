@@ -236,6 +236,7 @@ export function AppearanceSettings({
                 ['showPromotions', 'Promotions'],
                 ['showServices', 'Services Section'],
                 ['showPortfolio', 'Portfolio Gallery'],
+                ['showFooter', 'Footer Section'],
                 ['animationsEnabled', 'Smooth Animations'],
               ] as const
             ).map(([key, label]) => (
@@ -254,6 +255,114 @@ export function AppearanceSettings({
             ))}
           </div>
         </div>
+      </GlassCard>
+
+      <GlassCard opacity={88} blur={18} radius={24} className="p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-brand-serif text-[26px] font-semibold text-[var(--theme-text)]">
+              Footer
+            </h2>
+            <p className="text-[14px] text-[var(--theme-text-muted)]">
+              Edit the bottom text and links, or turn off the footer completely.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] text-[14px] font-semibold text-[var(--theme-text)] cursor-pointer min-h-[44px]">
+            <input
+              type="checkbox"
+              checked={appearance.showFooter !== false}
+              onChange={(e) => update({ showFooter: e.target.checked })}
+              className="w-4 h-4"
+            />
+            <span>{appearance.showFooter !== false ? 'Visible' : 'Hidden'}</span>
+          </label>
+        </div>
+
+        {appearance.showFooter !== false && (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[14px] font-semibold text-[var(--theme-text)]">
+                    Footer Title
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--theme-text-muted)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={appearance.footerShowTitle !== false}
+                      onChange={(e) => update({ footerShowTitle: e.target.checked })}
+                      className="w-3.5 h-3.5"
+                    />
+                    <span>Show</span>
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={appearance.footerTitle || ''}
+                  onChange={(e) => update({ footerTitle: e.target.value })}
+                  placeholder="Leave blank to use brand title (M Studios)"
+                  disabled={appearance.footerShowTitle === false}
+                  className="w-full px-3.5 py-2.5 min-h-[46px] rounded-xl border text-[15px] disabled:opacity-50"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[14px] font-semibold text-[var(--theme-text)]">
+                    Footer Tagline
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--theme-text-muted)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={appearance.footerShowTagline !== false}
+                      onChange={(e) => update({ footerShowTagline: e.target.checked })}
+                      className="w-3.5 h-3.5"
+                    />
+                    <span>Show</span>
+                  </label>
+                </div>
+                <input
+                  type="text"
+                  maxLength={180}
+                  value={appearance.footerTagline || ''}
+                  onChange={(e) => update({ footerTagline: e.target.value })}
+                  placeholder="Leave blank to use profile tagline"
+                  disabled={appearance.footerShowTagline === false}
+                  className="w-full px-3.5 py-2.5 min-h-[46px] rounded-xl border text-[15px] disabled:opacity-50"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[14px] font-semibold text-[var(--theme-text)] mb-2">
+                Footer Links
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {(
+                  [
+                    ['footerShowServices', 'Services'],
+                    ['footerShowPortfolio', 'Portfolio'],
+                    ['footerShowShareQr', 'Share QR'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label
+                    key={key}
+                    className="flex items-center gap-2.5 p-3.5 rounded-xl bg-[var(--theme-bg)] border border-[var(--theme-border)] text-[14px] text-[var(--theme-text)] cursor-pointer min-h-[46px]"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={appearance[key] !== false}
+                      onChange={(e) => update({ [key]: e.target.checked })}
+                      className="w-4 h-4"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </GlassCard>
     </div>
   );

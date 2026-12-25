@@ -199,6 +199,31 @@ export function MobilePreview({ draft }: MobilePreviewProps) {
               )}
             </div>
           )}
+          {draft.appearance.showFooter !== false && (
+            <footer className="pt-6 border-t border-[var(--theme-border)] text-center space-y-1.5">
+              {draft.appearance.footerShowTitle !== false && (
+                <div className="font-brand-serif text-[16px] font-semibold text-[var(--theme-text)] tracking-wide">
+                  {draft.appearance.footerTitle?.trim() || draft.brandTitle || 'M Studios'}
+                </div>
+              )}
+              {draft.appearance.footerShowTagline !== false && (
+                <p className="text-[10.5px] tracking-[0.12em] text-[var(--theme-text-muted)] uppercase">
+                  {draft.appearance.footerTagline?.trim() ||
+                    draft.tagline ||
+                    'Capturing moments. Creating memories.'}
+                </p>
+              )}
+              {(draft.appearance.footerShowServices !== false ||
+                draft.appearance.footerShowPortfolio !== false ||
+                draft.appearance.footerShowShareQr !== false) && (
+                <div className="pt-1 flex flex-wrap items-center justify-center gap-3 text-[11.5px] text-[var(--theme-text-muted)]">
+                  {draft.appearance.footerShowServices !== false && <span>Services</span>}
+                  {draft.appearance.footerShowPortfolio !== false && <span>Portfolio</span>}
+                  {draft.appearance.footerShowShareQr !== false && <span>Share QR</span>}
+                </div>
+              )}
+            </footer>
+          )}
         </div>
       </div>
     </div>
