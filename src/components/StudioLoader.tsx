@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MStudiosMonogram } from './MStudiosMonogram';
 
 interface StudioLoaderProps {
@@ -17,6 +17,8 @@ export function StudioLoader({
   onComplete,
 }: StudioLoaderProps) {
   const [exiting, setExiting] = useState(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
     const prefersReduced =
@@ -31,14 +33,14 @@ export function StudioLoader({
     }, showMs);
 
     const doneTimer = window.setTimeout(() => {
-      onComplete();
+      onCompleteRef.current();
     }, showMs + fadeMs);
 
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(doneTimer);
     };
-  }, [onComplete]);
+  }, []);
 
   return (
     <div

@@ -12,7 +12,7 @@ interface SocialIconsProps {
 export function SocialIcons({ socials, onSocialClick, compact = false }: SocialIconsProps) {
   const visibleSocials = [...socials]
     .filter((s) => {
-      if (!s.enabled || !s.url.trim()) return false;
+      if (!s.enabled || !(s.url || '').trim()) return false;
       const safe = sanitizeExternalUrl(s.url);
       return isValidHttpUrl(safe) || safe.startsWith('mailto:') || safe.startsWith('tel:');
     })

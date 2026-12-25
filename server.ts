@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import express, { type Request, type Response } from 'express';
-import { createServer as createViteServer } from 'vite';
 
 interface AppletFirebaseConfig {
   apiKey?: string;
@@ -222,6 +221,7 @@ async function startServer() {
   });
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -230,6 +230,9 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distDir));
+    app.use(['/uploads', '/assets'], (_req, res) => {
+      res.status(404).end();
+    });
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });

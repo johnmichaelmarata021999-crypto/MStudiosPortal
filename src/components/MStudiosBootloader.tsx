@@ -10,7 +10,11 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { BOOTLOADER_CONFIG } from '../utils/defaults';
+import {
+  BOOTLOADER_ASSET,
+  BOOTLOADER_CONFIG,
+  resolveBootloaderAssetUrl,
+} from '../utils/defaults';
 import { BootloaderFormat } from '../types/portal';
 
 export const REPLAY_BOOTLOADER_EVENT = 'mstudios:replay-bootloader';
@@ -67,7 +71,9 @@ export function MStudiosBootloader({
   const isAdminPath =
     typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
 
-  const activeAsset = (assetUrl || '').trim() || BOOTLOADER_CONFIG.assetPath;
+  const primaryAsset = resolveBootloaderAssetUrl(assetUrl);
+  const [fallbackToDefault, setFallbackToDefault] = useState(false);
+  const activeAsset = fallbackToDefault ? BOOTLOADER_ASSET : primaryAsset;
 
   const canPlayOnMount =
     enabled &&
@@ -91,6 +97,8 @@ export function MStudiosBootloader({
   const completedRef = useRef(false);
   const safetyTimerRef = useRef<number | null>(null);
   const imageTimerRef = useRef<number | null>(null);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   const clearTimers = useCallback(() => {
     if (safetyTimerRef.current !== null) {
@@ -111,9 +119,9 @@ export function MStudiosBootloader({
     setPhase('fading');
     window.setTimeout(() => {
       setPhase('done');
-      onComplete?.();
+      onCompleteRef.current?.();
     }, 520);
-  }, [clearTimers, forceReplay, onComplete]);
+  }, [clearTimers, forceReplay]);
 
   const skipImmediately = useCallback(() => {
     if (completedRef.current) return;
@@ -121,16 +129,16 @@ export function MStudiosBootloader({
     clearTimers();
     if (!forceReplay) markSeenInSession();
     setPhase('done');
-    onComplete?.();
-  }, [clearTimers, forceReplay, onComplete]);
+    onCompleteRef.current?.();
+  }, [clearTimers, forceReplay]);
 
   // Skip gracefully if reduced motion or already seen
   useEffect(() => {
     if (!canPlayOnMount && !completedRef.current && replayNonce === 0) {
       completedRef.current = true;
-      onComplete?.();
+      onCompleteRef.current?.();
     }
-  }, [canPlayOnMount, onComplete, replayNonce]);
+  }, [canPlayOnMount, replayNonce]);
 
   // On-demand replay event from admin preview button
   useEffect(() => {
@@ -335,13 +343,22 @@ export function MStudiosBootloader({
 
   const isVideo = format === 'mp4' || format === 'webm';
 
+  const handleMediaError = () => {
+    if (!fallbackToDefault && activeAsset !== BOOTLOADER_ASSET && isVideo) {
+      setFallbackToDefault(true);
+      setAssetReady(false);
+      return;
+    }
+    skipImmediately();
+  };
+
   return (
     <div
       ref={containerRef}
       role="dialog"
       aria-modal="true"
       aria-label="M Studios Intro Animation"
-      className={`fixed inset-0 w-full h-dvh z-[9999] flex items-center justify-center bg-[#1D1813] overflow-hidden select-none transition-opacity duration-500 ${
+      className={`fixed inset-0 w-full h-dvh z-[9999] flex items-center justify-center bg-[#09090B] overflow-hidden select-none transition-opacity duration-500 ${
         phase === 'fading' ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
       }`}
     >
@@ -353,7 +370,7 @@ export function MStudiosBootloader({
             onClick={handleDownload}
             disabled={downloading}
             aria-label="Download Intro"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#FBF8F3] text-[#514536] hover:bg-[#F2E9DC] text-xs font-medium shadow-lg transition-colors min-h-[38px]"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/95 text-[#161618] hover:bg-white text-xs font-medium shadow-lg transition-colors min-h-[38px]"
           >
             {downloading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -370,7 +387,7 @@ export function MStudiosBootloader({
           type="button"
           onClick={handleToggleFullscreen}
           aria-label={isBrowserFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1D1813]/70 border border-[#F2E9DC]/30 text-[#FBF8F3] hover:bg-[#1D1813]/90 min-h-[38px] min-w-[38px]"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-black/65 border border-white/25 text-white hover:bg-black/85 min-h-[38px] min-w-[38px]"
         >
           {isBrowserFullscreen ? (
             <Minimize2 className="w-4 h-4" />
@@ -383,14 +400,14 @@ export function MStudiosBootloader({
           type="button"
           onClick={skipImmediately}
           aria-label={forceReplay ? 'Close preview' : 'Skip intro'}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1D1813]/70 border border-[#F2E9DC]/30 text-[#FBF8F3] text-xs font-medium backdrop-blur-md hover:bg-[#1D1813]/90 min-h-[38px]"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/65 border border-white/25 text-white text-xs font-medium backdrop-blur-md hover:bg-black/85 min-h-[38px]"
         >
           <X className="w-3.5 h-3.5" />
           <span>{forceReplay ? 'Close' : 'Skip'}</span>
         </button>
       </div>
 
-      {/* Media Content (no substitute animation if missing) */}
+      {/* Media Content */}
       {isVideo && (
         <video
           key={`${activeAsset}-${replayNonce}`}
@@ -403,7 +420,7 @@ export function MStudiosBootloader({
           controls={false}
           onLoadedMetadata={handleVideoLoadedMetadata}
           onEnded={finishSequence}
-          onError={skipImmediately}
+          onError={handleMediaError}
           className="w-full h-full max-w-full max-h-full object-contain"
         />
       )}
@@ -414,7 +431,7 @@ export function MStudiosBootloader({
           src={activeAsset}
           alt="M Studios Intro"
           onLoad={() => setAssetReady(true)}
-          onError={skipImmediately}
+          onError={handleMediaError}
           className="w-full h-full max-w-full max-h-full object-contain"
         />
       )}
@@ -431,9 +448,9 @@ export function MStudiosBootloader({
             setNeedsManualPlay(false);
             void vid.play().catch(() => {});
           }}
-          className="absolute inset-0 m-auto w-fit h-fit z-30 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#FBF8F3]/90 text-[#514536] text-sm font-medium shadow-xl"
+          className="absolute inset-0 m-auto w-fit h-fit z-30 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/95 text-[#161618] text-sm font-medium shadow-xl"
         >
-          <Play className="w-4 h-4 fill-[#514536]" />
+          <Play className="w-4 h-4 fill-[#161618]" />
           <span>Play Intro</span>
         </button>
       )}
@@ -443,7 +460,7 @@ export function MStudiosBootloader({
           type="button"
           onClick={handleToggleSound}
           aria-label={isMuted ? 'Unmute intro audio' : 'Mute intro audio'}
-          className="absolute bottom-6 right-5 z-30 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#1D1813]/75 border border-[#F2E9DC]/30 text-[#FBF8F3] text-xs font-medium backdrop-blur-md hover:bg-[#1D1813]/90 min-h-[38px]"
+          className="absolute bottom-6 right-5 z-30 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/65 border border-white/25 text-white text-xs font-medium backdrop-blur-md hover:bg-black/85 min-h-[38px]"
         >
           {isMuted ? (
             <>

@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
+import { isFirebaseConfigured } from './services/firebase';
 import { subscribePublishedPortal } from './services/portalService';
 import { PortalState } from './types/portal';
 import { INITIAL_PORTAL_STATE } from './utils/defaults';
-import { applyThemeToDocument } from './utils/themes';
+import { applyThemeToDocument, readBootCache, saveBootCache } from './utils/themes';
 import { AdminRoute } from './components/AdminRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { MStudiosBootloader } from './components/MStudiosBootloader';
 import { StudioLoader } from './components/StudioLoader';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { PortfolioPage } from './pages/PortfolioPage';
@@ -14,30 +16,109 @@ import { PublicLandingPage } from './pages/PublicLandingPage';
 import { ServicesPage } from './pages/ServicesPage';
 
 export default function App() {
-  const [portalState, setPortalState] = useState<PortalState>(INITIAL_PORTAL_STATE);
-  const [showLoader, setShowLoader] = useState(true);
+  const initialCache = useMemo(() => readBootCache(), []);
+  const isAdminPath =
+    typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
 
+  const [portalState, setPortalState] = useState<PortalState>(() => {
+    if (!initialCache) {
+      return {
+        ...INITIAL_PORTAL_STATE,
+        appearance: {
+          ...INITIAL_PORTAL_STATE.appearance,
+          themeId: 'pure-minimalist',
+        },
+      };
+    }
+    return {
+      ...INITIAL_PORTAL_STATE,
+      brandTitle: initialCache.brandTitle || INITIAL_PORTAL_STATE.brandTitle,
+      logoUrl: initialCache.logoUrl || INITIAL_PORTAL_STATE.logoUrl,
+      appearance: {
+        ...INITIAL_PORTAL_STATE.appearance,
+        themeId: initialCache.themeId || 'pure-minimalist',
+        bootloaderEnabled: Boolean(initialCache.bootloaderEnabled),
+        bootloaderAsset:
+          initialCache.bootloaderAsset || INITIAL_PORTAL_STATE.appearance.bootloaderAsset,
+        bootloaderFormat:
+          initialCache.bootloaderFormat || INITIAL_PORTAL_STATE.appearance.bootloaderFormat,
+        bootloaderDurationMs:
+          initialCache.bootloaderDurationMs || INITIAL_PORTAL_STATE.appearance.bootloaderDurationMs,
+      },
+    };
+  });
+
+  const [portalResolved, setPortalResolved] = useState<boolean>(
+    () => Boolean(initialCache) || !isFirebaseConfigured
+  );
+  const [showLoader, setShowLoader] = useState<boolean>(() => {
+    if (isAdminPath) return false;
+    if (initialCache?.bootloaderEnabled && initialCache?.bootloaderAsset) return false;
+    return true;
+  });
+  const [bootloaderDone, setBootloaderDone] = useState(false);
+
+  // Apply cached or neutral theme immediately before first paint settle
   useEffect(() => {
-    applyThemeToDocument(portalState.appearance.themeId);
+    applyThemeToDocument(portalState.appearance.themeId || 'pure-minimalist');
   }, [portalState.appearance.themeId]);
 
   useEffect(() => {
+    const fallbackTimer = window.setTimeout(() => {
+      setPortalResolved(true);
+    }, 1000);
+
     const unsub = subscribePublishedPortal(
       (published) => {
+        window.clearTimeout(fallbackTimer);
         setPortalState(published);
+        setPortalResolved(true);
+        saveBootCache({
+          themeId: published.appearance.themeId,
+          brandTitle: published.brandTitle,
+          logoUrl: published.profileImageUrl || published.logoUrl,
+          bootloaderEnabled: published.appearance.bootloaderEnabled,
+          bootloaderAsset: published.appearance.bootloaderAsset,
+          bootloaderFormat: published.appearance.bootloaderFormat,
+          bootloaderDurationMs: published.appearance.bootloaderDurationMs,
+        });
+        if (published.appearance.bootloaderEnabled && published.appearance.bootloaderAsset && !isAdminPath) {
+          setShowLoader(false);
+        }
       },
       () => {
-        // Keep defaults quietly when offline or unconfigured
+        window.clearTimeout(fallbackTimer);
+        setPortalResolved(true);
       }
     );
 
-    return () => unsub();
-  }, []);
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsub();
+    };
+  }, [isAdminPath]);
+
+  const shouldShowBootloader =
+    portalResolved &&
+    !isAdminPath &&
+    !bootloaderDone &&
+    Boolean(portalState.appearance.bootloaderEnabled) &&
+    Boolean(portalState.appearance.bootloaderAsset);
 
   return (
     <ErrorBoundary>
       <AuthProvider>
-        {showLoader && (
+        {shouldShowBootloader && (
+          <MStudiosBootloader
+            ready={portalResolved}
+            enabled={portalState.appearance.bootloaderEnabled}
+            assetUrl={portalState.appearance.bootloaderAsset}
+            format={portalState.appearance.bootloaderFormat}
+            durationMs={portalState.appearance.bootloaderDurationMs}
+            onComplete={() => setBootloaderDone(true)}
+          />
+        )}
+        {!shouldShowBootloader && showLoader && (
           <StudioLoader
             brandTitle={portalState.brandTitle || 'M Studios'}
             logoUrl={portalState.profileImageUrl || portalState.logoUrl}

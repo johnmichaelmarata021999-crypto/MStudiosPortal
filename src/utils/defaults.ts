@@ -12,8 +12,23 @@ export const BRAND_COLORS = {
 } as const;
 
 export const BOOTLOADER_ASSET = '/assets/m-studios-bootloader.mp4';
-export const FALLBACK_UPLOADED_BOOTLOADER = '/assets/aistudio/gemini_generated_video_a1e0590f_6d38c463.mp4';
+export const UPLOADED_BOOTLOADER_VIDEO =
+  '/uploads/bootloader/1796154645577_gemini_generated_video_3bc53f9e.mp4';
+export const FALLBACK_UPLOADED_BOOTLOADER =
+  '/assets/aistudio/gemini_generated_video_a1e0590f_6d38c463.mp4';
 export const CURRENT_BOOTLOADER_VERSION = 4;
+
+export function resolveBootloaderAssetUrl(rawUrl?: string | null): string {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return BOOTLOADER_ASSET;
+  if (
+    trimmed.startsWith('/assets/aistudio/') &&
+    trimmed.includes('gemini_generated_video_3bc53f9e')
+  ) {
+    return UPLOADED_BOOTLOADER_VIDEO;
+  }
+  return trimmed;
+}
 
 export const BOOTLOADER_CONFIG: {
   assetPath: string;

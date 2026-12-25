@@ -6,6 +6,7 @@ import {
   BOOTLOADER_ASSET,
   BOOTLOADER_CONFIG,
   FALLBACK_UPLOADED_BOOTLOADER,
+  resolveBootloaderAssetUrl,
 } from '../utils/defaults';
 import { GlassButton } from '../components/GlassButton';
 import { GlassCard } from '../components/GlassCard';
@@ -149,18 +150,18 @@ export function WelcomeBootloaderManagement({
             {(appearance.bootloaderFormat === 'mp4' ||
               appearance.bootloaderFormat === 'webm') && (
               <video
-                key={appearance.bootloaderAsset}
-                src={appearance.bootloaderAsset}
+                key={resolveBootloaderAssetUrl(appearance.bootloaderAsset)}
+                src={resolveBootloaderAssetUrl(appearance.bootloaderAsset)}
                 controls
                 playsInline
-                className="w-full max-h-60 object-contain bg-[#1D1813]"
+                className="w-full max-h-60 object-contain bg-[#09090B]"
               />
             )}
             {appearance.bootloaderFormat === 'gif' && (
               <img
-                src={appearance.bootloaderAsset}
+                src={resolveBootloaderAssetUrl(appearance.bootloaderAsset)}
                 alt="Bootloader animation preview"
-                className="w-full max-h-60 object-contain bg-[#1D1813]"
+                className="w-full max-h-60 object-contain bg-[#09090B]"
               />
             )}
             {appearance.bootloaderFormat === 'lottie' && (

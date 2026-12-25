@@ -322,4 +322,40 @@ export function applyThemeToDocument(themeId?: string | null): void {
   } else {
     root.classList.remove('dark');
   }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme.vars.bg);
+  }
+}
+
+export interface PortalBootCache {
+  themeId?: ThemeId;
+  brandTitle?: string;
+  logoUrl?: string;
+  bootloaderEnabled?: boolean;
+  bootloaderAsset?: string;
+  bootloaderFormat?: 'mp4' | 'webm' | 'gif' | 'lottie';
+  bootloaderDurationMs?: number;
+}
+
+const BOOT_CACHE_KEY = 'ms_portal_boot_cache_v1';
+
+export function readBootCache(): PortalBootCache | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(BOOT_CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as PortalBootCache;
+  } catch {
+    return null;
+  }
+}
+
+export function saveBootCache(cache: PortalBootCache): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    // Ignore storage unavailability
+  }
 }
