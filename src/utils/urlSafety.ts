@@ -6,6 +6,7 @@ const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 const VALID_THEME_IDS = new Set<string>(PORTAL_THEMES.map((t) => t.id));
 const VALID_LINK_ANIMATIONS = new Set<string>([
   'none',
+  'running-light',
   'breathe',
   'wiggle',
   'float',

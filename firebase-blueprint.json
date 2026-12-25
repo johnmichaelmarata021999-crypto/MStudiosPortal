@@ -60,7 +60,7 @@
         },
         "links": {
           "type": "array",
-          "description": "Bounded list of up to 30 portal link buttons, each supporting an optional soft animation preset (none, breathe, wiggle, float, shimmer, glow, pulse, bounce, sway)."
+          "description": "Bounded list of up to 30 portal link buttons, each supporting an optional soft animation preset (none, running-light, breathe, wiggle, float, shimmer, glow, pulse, bounce, sway)."
         },
         "socials": {
           "type": "array",

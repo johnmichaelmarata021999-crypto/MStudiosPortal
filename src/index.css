@@ -373,6 +373,71 @@
   will-change: transform;
 }
 
+@keyframes msRunningLightSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.ms-link-anim-running-light {
+  position: relative;
+}
+
+.ms-running-light-wrap {
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--theme-gold) 70%, rgba(255, 255, 255, 0.85)));
+}
+
+.ms-running-light-ring {
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: inherit;
+  overflow: hidden;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.ms-running-light-beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 145%;
+  min-width: 480px;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%) rotate(0deg);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 96deg,
+    color-mix(in srgb, var(--theme-gold) 45%, transparent) 132deg,
+    var(--theme-gold) 160deg,
+    #ffffff 174deg,
+    var(--theme-gold) 180deg,
+    transparent 188deg,
+    transparent 276deg,
+    color-mix(in srgb, var(--theme-gold) 50%, transparent) 312deg,
+    var(--theme-gold) 340deg,
+    #ffffff 354deg,
+    var(--theme-gold) 360deg
+  );
+  animation: msRunningLightSpin 3.6s linear infinite;
+  will-change: transform;
+}
+
 /* Pause idle animation gently while hovering or focusing so tapping feels steady */
 .ms-link-anim-breathe:hover,
 .ms-link-anim-wiggle:hover,
@@ -396,6 +461,11 @@
   animation-play-state: paused;
 }
 
+.ms-link-anim-running-light:hover .ms-running-light-beam,
+.ms-link-anim-running-light:focus-visible .ms-running-light-beam {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -411,8 +481,12 @@
   .ms-link-anim-pulse,
   .ms-link-anim-bounce,
   .ms-link-anim-sway,
-  .ms-link-anim-shimmer::after {
+  .ms-link-anim-shimmer::after,
+  .ms-running-light-beam {
     animation: none !important;
     transition: none !important;
+  }
+  .ms-running-light-wrap {
+    display: none;
   }
 }

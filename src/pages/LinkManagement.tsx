@@ -390,10 +390,10 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                           <span>Soft Animation</span>
                         </label>
                         <span className="text-[11px] text-[#78664F]">
-                          Choose from 8 gentle effects
+                          Edge lights &amp; soft motion presets
                         </span>
                       </div>
-                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                         {LINK_ANIMATION_OPTIONS.map((opt) => {
                           const active = (link.animation || 'none') === opt.value;
                           return (

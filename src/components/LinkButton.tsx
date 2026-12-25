@@ -10,6 +10,7 @@ export const LINK_ANIMATION_OPTIONS: {
   hint: string;
 }[] = [
   { value: 'none', label: 'None', hint: 'Static' },
+  { value: 'running-light', label: 'Running Light', hint: 'Edge beam' },
   { value: 'breathe', label: 'Breathe', hint: 'Soft scale' },
   { value: 'wiggle', label: 'Wiggle', hint: 'Gentle tilt' },
   { value: 'float', label: 'Float', hint: 'Slow lift' },
@@ -22,6 +23,7 @@ export const LINK_ANIMATION_OPTIONS: {
 
 const LINK_ANIMATION_CLASSES: Record<LinkAnimationType, string> = {
   none: '',
+  'running-light': 'ms-link-anim-running-light',
   breathe: 'ms-link-anim-breathe',
   wiggle: 'ms-link-anim-wiggle',
   float: 'ms-link-anim-float',
@@ -52,10 +54,9 @@ export function LinkButton({
   const radius = Math.min(28, Math.max(12, appearance.borderRadius || 22));
   const blur = Math.min(36, Math.max(6, appearance.blurIntensity ?? 20));
   const animationKey: LinkAnimationType = link.animation || 'none';
-  const animationClass =
-    (forceAnimate || appearance.animationsEnabled !== false)
-      ? LINK_ANIMATION_CLASSES[animationKey] || ''
-      : '';
+  const animationsActive = forceAnimate || appearance.animationsEnabled !== false;
+  const animationClass = animationsActive ? LINK_ANIMATION_CLASSES[animationKey] || '' : '';
+  const showRunningLight = animationsActive && animationKey === 'running-light';
 
   const safeHref = sanitizeExternalUrl(link.url);
   const hasRealExternalUrl =
@@ -103,7 +104,19 @@ export function LinkButton({
         compact ? 'px-3.5 py-2.5 min-h-[54px]' : 'px-4 py-3.5 min-h-[64px]'
       } ${isUnconfiguredExternal ? 'opacity-75' : ''} ${animationClass}`}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+      {showRunningLight && (
+        <span
+          aria-hidden="true"
+          className="ms-running-light-wrap"
+          style={{ borderRadius: `${radius}px` }}
+        >
+          <span className="ms-running-light-ring">
+            <span className="ms-running-light-beam" />
+          </span>
+        </span>
+      )}
+
+      <div className="flex items-center gap-3 min-w-0 flex-1 relative z-[3]">
         {styleType === 'image-thumbnail' && hasThumb ? (
           <div
             className={`shrink-0 overflow-hidden border border-[var(--theme-border)] bg-[var(--theme-bg-alt)] ${
@@ -159,7 +172,7 @@ export function LinkButton({
       </div>
 
       <span
-        className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+        className="shrink-0 relative z-[3] transition-transform duration-200 group-hover:translate-x-0.5"
         style={{ color: isFeatured ? 'var(--theme-accent-text)' : 'var(--theme-text-muted)' }}
         aria-hidden="true"
       >

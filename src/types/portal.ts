@@ -9,6 +9,7 @@ export type ButtonStyleType =
 
 export type LinkAnimationType =
   | 'none'
+  | 'running-light'
   | 'breathe'
   | 'wiggle'
   | 'float'
