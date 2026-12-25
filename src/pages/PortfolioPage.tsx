@@ -151,15 +151,11 @@ export function PortfolioPage() {
               >
                 <img
                   src={item.imageUrl}
-                  alt={item.title}
+                  alt={item.title || 'M Studios photograph'}
                   loading="lazy"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
-                <div className="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/82 via-black/30 to-transparent text-white">
-                  <div className="text-[16px] font-semibold truncate">{item.title}</div>
-                  <div className="text-[13px] text-white/85 truncate">{item.category}</div>
-                </div>
               </button>
             ))}
           </div>
@@ -218,13 +214,19 @@ export function PortfolioPage() {
             )}
           </div>
 
-          <div className="mt-4 text-center text-white max-w-xl">
-            <h2 className="font-brand-serif text-2xl font-medium">{activeItem.title}</h2>
-            <p className="text-[14px] text-white/80 mt-1">
-              {activeItem.category}
-              {activeItem.caption ? ` · ${activeItem.caption}` : ''}
-            </p>
-          </div>
+          {(activeItem.caption ||
+            (activeItem.title &&
+              activeItem.title.trim().toLowerCase() !== 'untitled photograph')) && (
+            <div className="mt-4 text-center text-white max-w-xl">
+              {activeItem.title &&
+                activeItem.title.trim().toLowerCase() !== 'untitled photograph' && (
+                  <h2 className="font-brand-serif text-2xl font-medium">{activeItem.title}</h2>
+                )}
+              {activeItem.caption && (
+                <p className="text-[14px] text-white/80 mt-1">{activeItem.caption}</p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

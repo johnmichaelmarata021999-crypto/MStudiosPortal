@@ -34,7 +34,7 @@ export function PortfolioManagement({ items, onChange }: PortfolioManagementProp
     commit([
       {
         id: `port-${Date.now()}`,
-        title: 'Untitled Photograph',
+        title: '',
         category: 'Portrait',
         imageUrl: '',
         aspectRatio: 'portrait',

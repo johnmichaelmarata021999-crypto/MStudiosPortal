@@ -489,13 +489,19 @@ export function PublicLandingPage() {
             onClick={(e) => e.stopPropagation()}
             className="max-h-[78vh] max-w-full object-contain rounded-2xl shadow-2xl"
           />
-          <div className="mt-4 text-center text-white">
-            <h3 className="font-brand-serif text-2xl font-medium">{lightboxItem.title}</h3>
-            <p className="text-[14px] text-white/80 mt-1">
-              {lightboxItem.category}
-              {lightboxItem.caption ? ` · ${lightboxItem.caption}` : ''}
-            </p>
-          </div>
+          {(lightboxItem.caption ||
+            (lightboxItem.title &&
+              lightboxItem.title.trim().toLowerCase() !== 'untitled photograph')) && (
+            <div className="mt-4 text-center text-white">
+              {lightboxItem.title &&
+                lightboxItem.title.trim().toLowerCase() !== 'untitled photograph' && (
+                  <h3 className="font-brand-serif text-2xl font-medium">{lightboxItem.title}</h3>
+                )}
+              {lightboxItem.caption && (
+                <p className="text-[14px] text-white/80 mt-1">{lightboxItem.caption}</p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

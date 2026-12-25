@@ -172,15 +172,8 @@ export function PortfolioGalleryModal({
                     ) : (
                       <div className="w-full h-full flex flex-col items-center justify-center p-4 text-[var(--theme-text-muted)]">
                         <Camera className="w-7 h-7 mb-2 opacity-70" />
-                        <span className="text-[14px] font-medium text-center">{item.title}</span>
                       </div>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 p-3.5 bg-gradient-to-t from-black/80 via-black/35 to-transparent text-white">
-                      <div className="text-[15px] font-semibold truncate">{item.title}</div>
-                      <div className="text-[13px] text-white/85 truncate">
-                        {item.category}
-                      </div>
-                    </div>
                   </button>
                 );
               })}
@@ -262,15 +255,21 @@ export function PortfolioGalleryModal({
             )}
           </div>
 
-          <div className="mt-4 text-center text-white max-w-xl">
-            <h3 className="font-brand-serif text-2xl font-medium">
-              {activeLightboxItem.title}
-            </h3>
-            <p className="text-[14px] text-white/80 mt-1">
-              {activeLightboxItem.category}
-              {activeLightboxItem.caption ? ` · ${activeLightboxItem.caption}` : ''}
-            </p>
-          </div>
+          {(activeLightboxItem.caption ||
+            (activeLightboxItem.title &&
+              activeLightboxItem.title.trim().toLowerCase() !== 'untitled photograph')) && (
+            <div className="mt-4 text-center text-white max-w-xl">
+              {activeLightboxItem.title &&
+                activeLightboxItem.title.trim().toLowerCase() !== 'untitled photograph' && (
+                  <h3 className="font-brand-serif text-2xl font-medium">
+                    {activeLightboxItem.title}
+                  </h3>
+                )}
+              {activeLightboxItem.caption && (
+                <p className="text-[14px] text-white/80 mt-1">{activeLightboxItem.caption}</p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>
