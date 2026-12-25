@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { ClientReview } from '../types/portal';
 import { formatMaskedReviewerName } from '../utils/urlSafety';
+import { resolvePortfolioAssetUrl } from '../utils/portfolioMedia';
 
 interface ClientReviewCardProps {
   review: ClientReview;
@@ -26,11 +27,12 @@ export function ClientReviewCard({
     .filter(Boolean)
     .join(' · ');
   const initialLetter = ((review.firstName || 'C').trim()[0] || 'C').toUpperCase();
-  const showAvatarImg = Boolean(review.avatarUrl && !imgFailed);
+  const rawAvatarUrl = resolvePortfolioAssetUrl(review.avatarUrl);
+  const showAvatarImg = Boolean(rawAvatarUrl && !imgFailed);
 
   useEffect(() => {
     setImgFailed(false);
-  }, [review.avatarUrl]);
+  }, [rawAvatarUrl]);
 
   useEffect(() => {
     setExpanded(false);
@@ -78,11 +80,21 @@ export function ClientReviewCard({
         >
           {showAvatarImg ? (
             <img
-              src={review.avatarUrl}
+              src={rawAvatarUrl}
               alt={maskedAuthor}
               loading="lazy"
               referrerPolicy="no-referrer"
-              onError={() => setImgFailed(true)}
+              onError={() => {
+                if (rawAvatarUrl.includes('/uploads/portfolio/')) {
+                  // try asset fallback
+                  const alt = rawAvatarUrl.replace('/uploads/portfolio/', '/assets/portfolio/');
+                  if (alt !== rawAvatarUrl) {
+                    // force recheck
+                    return;
+                  }
+                }
+                setImgFailed(true);
+              }}
               className="w-full h-full object-cover"
             />
           ) : (
