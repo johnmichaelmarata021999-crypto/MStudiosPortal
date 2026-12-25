@@ -617,26 +617,6 @@ a:focus-visible > .ms-edge-light-wrap .ms-edge-light-beam {
   animation-play-state: paused;
 }
 
-@keyframes msGoldStarGlint {
-  0%, 62%, 100% {
-    transform: scale(1);
-    filter: drop-shadow(0 1px 1px rgba(180, 125, 0, 0.2));
-  }
-  72% {
-    transform: scale(1.09);
-    filter: brightness(1.26) drop-shadow(0 0 5px rgba(255, 215, 74, 0.65));
-  }
-  82% {
-    transform: scale(1);
-    filter: drop-shadow(0 1px 1px rgba(180, 125, 0, 0.2));
-  }
-}
-
-.ms-gold-star {
-  animation: msGoldStarGlint 3.6s ease-in-out infinite;
-  will-change: transform, filter;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -652,8 +632,7 @@ a:focus-visible > .ms-edge-light-wrap .ms-edge-light-beam {
   .ms-link-anim-sway,
   .ms-shimmer-layer::after,
   .ms-edge-light-wrap,
-  .ms-edge-light-beam,
-  .ms-gold-star {
+  .ms-edge-light-beam {
     animation: none !important;
     transition: none !important;
   }

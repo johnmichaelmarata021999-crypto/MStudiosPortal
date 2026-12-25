@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { ClientReview } from '../types/portal';
 import { formatMaskedReviewerName } from '../utils/urlSafety';
@@ -18,7 +18,6 @@ export function ClientReviewCard({
   const [isOverflowing, setIsOverflowing] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const quoteRef = useRef<HTMLParagraphElement | null>(null);
-  const starGradId = useId();
 
   const quoteText = (review.quote || '').trim();
   const rating = Math.min(5, Math.max(1, Math.round(review.rating || 5)));
@@ -128,15 +127,6 @@ export function ClientReviewCard({
 
       {/* Rating Stars & Quote */}
       <div className={`${compact ? 'space-y-2' : 'space-y-2.5'}`}>
-        <svg className="w-0 h-0 overflow-hidden absolute pointer-events-none" aria-hidden="true">
-          <defs>
-            <linearGradient id={starGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FFF09E" />
-              <stop offset="45%" stopColor="#F6BE18" />
-              <stop offset="100%" stopColor="#C98A00" />
-            </linearGradient>
-          </defs>
-        </svg>
         <div
           className={`flex items-center ${compact ? 'gap-0.5' : 'gap-1'}`}
           aria-label={`${rating} out of 5 stars`}
@@ -148,16 +138,13 @@ export function ClientReviewCard({
                 key={star}
                 viewBox="0 0 24 24"
                 aria-hidden="true"
-                className={`${compact ? 'w-3.5 h-3.5' : 'w-[18px] h-[18px]'} ${
-                  active ? 'ms-gold-star' : ''
-                }`}
-                style={active ? { animationDelay: `${(star - 1) * 110}ms` } : undefined}
+                className={compact ? 'w-3.5 h-3.5' : 'w-[18px] h-[18px]'}
               >
                 <path
-                  d="M12 2.4l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.3l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.4z"
-                  fill={active ? `url(#${starGradId})` : 'transparent'}
-                  stroke={active ? '#D49500' : 'var(--theme-border-strong)'}
-                  strokeWidth="1.4"
+                  d="M12 2.5l2.84 5.76 6.36.92-4.6 4.49 1.09 6.33L12 17l-5.69 2.99 1.09-6.33-4.6-4.49 6.36-.92L12 2.5z"
+                  fill={active ? '#C58C36' : 'transparent'}
+                  stroke={active ? '#C58C36' : 'var(--theme-border-strong)'}
+                  strokeWidth="1.2"
                   strokeLinejoin="round"
                 />
               </svg>
