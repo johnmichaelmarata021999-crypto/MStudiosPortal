@@ -84,6 +84,8 @@ export function ClientReviewCard({
               alt={maskedAuthor}
               loading="lazy"
               referrerPolicy="no-referrer"
+              onContextMenu={(e) => e.preventDefault()}
+              draggable={false}
               onError={() => {
                 if (rawAvatarUrl.includes('/uploads/portfolio/')) {
                   // try asset fallback
@@ -95,7 +97,8 @@ export function ClientReviewCard({
                 }
                 setImgFailed(true);
               }}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover select-none pointer-events-none"
+              style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
             />
           ) : (
             <span

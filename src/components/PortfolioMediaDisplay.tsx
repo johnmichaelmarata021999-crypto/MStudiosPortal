@@ -179,7 +179,10 @@ export function PortfolioLightboxMedia({ item, activePhotoUrl }: PortfolioLightb
         alt={item.title || 'M Studios photograph'}
         referrerPolicy="no-referrer"
         onError={handlePhotoError}
-        className="max-h-[70vh] max-w-full object-contain rounded-2xl shadow-2xl"
+        onContextMenu={(e) => e.preventDefault()}
+        draggable={false}
+        className="max-h-[70vh] max-w-full object-contain rounded-2xl shadow-2xl select-none"
+        style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
       />
     );
   }
@@ -417,13 +420,16 @@ export function PortfolioItemLightbox({
                 src={resolvePortfolioAssetUrl(photoUrl)}
                 alt={`Album photo ${idx + 1}`}
                 referrerPolicy="no-referrer"
+                onContextMenu={(e) => e.preventDefault()}
+                draggable={false}
                 onError={(e) => {
                   const target = e.currentTarget;
                   if (target.src.includes('/uploads/portfolio/')) {
                     target.src = target.src.replace('/uploads/portfolio/', '/assets/portfolio/');
                   }
                 }}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover select-none pointer-events-none"
+                style={{ userSelect: 'none', WebkitUserSelect: 'none' }}
               />
             </button>
           ))}
