@@ -1,7 +1,7 @@
 import React from 'react';
 import { SocialLink } from '../types/portal';
 import { isValidHttpUrl, sanitizeExternalUrl } from '../utils/urlSafety';
-import { resolveSocialIcon } from './IconResolver';
+import { getSocialIconColors, resolveSocialIcon } from './IconResolver';
 
 interface SocialIconsProps {
   socials: SocialLink[];
@@ -28,6 +28,7 @@ export function SocialIcons({ socials, onSocialClick, compact = false }: SocialI
       {visibleSocials.map((social) => {
         const href = sanitizeExternalUrl(social.url);
         const isMailOrTel = href.startsWith('mailto:') || href.startsWith('tel:');
+        const { softBg } = getSocialIconColors(social.platform);
         return (
           <a
             key={social.id}
@@ -37,7 +38,8 @@ export function SocialIcons({ socials, onSocialClick, compact = false }: SocialI
             aria-label={social.label}
             title={social.label}
             onClick={() => onSocialClick?.(social)}
-            className={`ms-glass-button flex items-center justify-center rounded-full text-[var(--theme-text)] focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)] ${
+            style={{ backgroundColor: softBg }}
+            className={`ms-glass-button flex items-center justify-center rounded-full focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)] ${
               compact ? 'w-10 h-10' : 'w-12 h-12'
             }`}
           >

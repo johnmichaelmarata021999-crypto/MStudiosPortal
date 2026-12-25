@@ -7,7 +7,7 @@ import {
   PortalLink,
 } from '../types/portal';
 import { sanitizeExternalUrl } from '../utils/urlSafety';
-import { resolveLinkIcon } from './IconResolver';
+import { getLinkIconColors, resolveLinkIcon } from './IconResolver';
 
 export const LINK_EDGE_LIGHT_OPTIONS: {
   value: LinkEdgeLightType;
@@ -168,11 +168,13 @@ export function LinkButton({
               compact ? 'w-9 h-9' : 'w-11 h-11'
             }`}
             style={{
-              backgroundColor: isFeatured ? 'rgba(255,255,255,0.16)' : 'var(--theme-accent-soft)',
-              color: isFeatured ? 'var(--theme-accent-text)' : 'var(--theme-text)',
+              backgroundColor: isFeatured
+                ? 'rgba(255,255,255,0.94)'
+                : getLinkIconColors(link.icon).softBg,
+              boxShadow: isFeatured ? '0 2px 8px -2px rgba(0,0,0,0.2)' : undefined,
             }}
           >
-            {resolveLinkIcon(link.icon, compact ? 'w-4 h-4' : 'w-[18px] h-[18px]')}
+            {resolveLinkIcon(link.icon, compact ? 'w-4 h-4' : 'w-[19px] h-[19px]')}
           </div>
         )}
 

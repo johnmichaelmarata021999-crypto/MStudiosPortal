@@ -21,7 +21,11 @@ import {
 } from '../types/portal';
 import { GlassButton } from '../components/GlassButton';
 import { GlassCard } from '../components/GlassCard';
-import { LINK_ICON_OPTIONS, resolveLinkIcon } from '../components/IconResolver';
+import {
+  getLinkIconColors,
+  LINK_ICON_OPTIONS,
+  resolveLinkIcon,
+} from '../components/IconResolver';
 import {
   LINK_ANIMATION_OPTIONS,
   LINK_EDGE_LIGHT_OPTIONS,
@@ -188,7 +192,14 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                   >
                     <GripVertical className="w-4 h-4" />
                   </span>
-                  <div className="w-9 h-9 rounded-xl bg-[#F2E9DC] border border-[#C8B69D]/55 flex items-center justify-center text-[#514536] shrink-0 overflow-hidden">
+                  <div
+                    className="w-9 h-9 rounded-xl border border-[#C8B69D]/45 flex items-center justify-center shrink-0 overflow-hidden"
+                    style={{
+                      backgroundColor: link.thumbnailUrl
+                        ? '#F2E9DC'
+                        : getLinkIconColors(link.icon).softBg,
+                    }}
+                  >
                     {link.thumbnailUrl ? (
                       <img
                         src={link.thumbnailUrl}
@@ -196,7 +207,7 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      resolveLinkIcon(link.icon, 'w-4 h-4')
+                      resolveLinkIcon(link.icon, 'w-[18px] h-[18px]')
                     )}
                   </div>
                   <button
@@ -375,7 +386,7 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                       />
                     </div>
 
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-[#514536] mb-1">
                         Button Design Style
                       </label>
@@ -396,21 +407,48 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                       </select>
                     </div>
 
-                    <div>
-                      <label className="block text-xs font-medium text-[#514536] mb-1">
-                        Icon
-                      </label>
-                      <select
-                        value={link.icon}
-                        onChange={(e) => handleUpdate(link.id, { icon: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF]/90 border border-[#C8B69D]/60 text-sm text-[#514536]"
-                      >
-                        {LINK_ICON_OPTIONS.map((iconName) => (
-                          <option key={iconName} value={iconName}>
-                            {iconName}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="sm:col-span-2">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="block text-xs font-medium text-[#514536]">
+                          Icon
+                        </label>
+                        <span className="text-[11px] text-[#78664F]">
+                          Selected: <strong className="text-[#514536]">{link.icon}</strong>
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                        {LINK_ICON_OPTIONS.map((iconName) => {
+                          const active = link.icon === iconName;
+                          const { softBg, color } = getLinkIconColors(iconName);
+                          return (
+                            <button
+                              key={iconName}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => handleUpdate(link.id, { icon: iconName })}
+                              className={`flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-xl border transition-all min-h-[60px] ${
+                                active
+                                  ? 'bg-[#FFFFFF] shadow-sm'
+                                  : 'bg-[#FFFFFF]/80 border-[#C8B69D]/50 hover:bg-[#FFFFFF]'
+                              }`}
+                              style={{
+                                borderColor: active ? color : undefined,
+                                boxShadow: active ? `0 0 0 1.5px ${color}` : undefined,
+                              }}
+                            >
+                              <span
+                                className="w-8 h-8 rounded-lg flex items-center justify-center"
+                                style={{ backgroundColor: softBg }}
+                              >
+                                {resolveLinkIcon(iconName, 'w-[18px] h-[18px]')}
+                              </span>
+                              <span className="text-[10.5px] font-medium text-[#514536] truncate max-w-full">
+                                {iconName}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     <div className="sm:col-span-2 pt-1 space-y-4">
