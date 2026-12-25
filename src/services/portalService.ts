@@ -4,6 +4,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -19,7 +20,6 @@ import {
   BOOTLOADER_CONFIG,
   CURRENT_BOOTLOADER_VERSION,
   INITIAL_PORTAL_STATE,
-  LEGACY_BOOTLOADER_ASSET,
 } from '../utils/defaults';
 import { clampText, sanitizePortalPayload } from '../utils/urlSafety';
 import {
@@ -35,25 +35,24 @@ function mergeWithDefaults(raw: Partial<PortalState> | undefined): PortalState {
     ...INITIAL_PORTAL_STATE.appearance,
     ...(raw.appearance || {}),
   };
-  if (
-    mergedAppearance.bootloaderVersion !== CURRENT_BOOTLOADER_VERSION ||
-    mergedAppearance.bootloaderAsset === LEGACY_BOOTLOADER_ASSET
-  ) {
-    mergedAppearance.bootloaderEnabled = true;
+
+  if (!mergedAppearance.bootloaderAsset) {
     mergedAppearance.bootloaderAsset = BOOTLOADER_ASSET;
-    mergedAppearance.bootloaderFormat = 'mp4';
     mergedAppearance.bootloaderDurationMs = BOOTLOADER_CONFIG.durationMs;
     mergedAppearance.bootloaderVersion = CURRENT_BOOTLOADER_VERSION;
   }
+
   return {
     ...INITIAL_PORTAL_STATE,
     ...raw,
     appearance: mergedAppearance,
-    links: Array.isArray(raw.links) ? raw.links : INITIAL_PORTAL_STATE.links,
-    socials: Array.isArray(raw.socials) ? raw.socials : INITIAL_PORTAL_STATE.socials,
-    services: Array.isArray(raw.services) ? raw.services : INITIAL_PORTAL_STATE.services,
+    links: Array.isArray(raw.links) && raw.links.length > 0 ? raw.links : INITIAL_PORTAL_STATE.links,
+    socials: Array.isArray(raw.socials) && raw.socials.length > 0 ? raw.socials : INITIAL_PORTAL_STATE.socials,
+    services: Array.isArray(raw.services) && raw.services.length > 0 ? raw.services : INITIAL_PORTAL_STATE.services,
     promotions: Array.isArray(raw.promotions) ? raw.promotions : INITIAL_PORTAL_STATE.promotions,
-    portfolio: Array.isArray(raw.portfolio) ? raw.portfolio : INITIAL_PORTAL_STATE.portfolio,
+    portfolio: Array.isArray(raw.portfolio)
+      ? raw.portfolio.map((item) => ({ ...item, visible: item.visible !== false }))
+      : INITIAL_PORTAL_STATE.portfolio,
   };
 }
 
@@ -112,27 +111,32 @@ export function subscribePublishedPortal(
 export async function getDraftPortal(): Promise<{
   state: PortalState;
   hasDraftInDb: boolean;
+  isPublishedInDb: boolean;
 }> {
   if (!isFirebaseConfigured) {
-    return { state: INITIAL_PORTAL_STATE, hasDraftInDb: false };
+    return { state: INITIAL_PORTAL_STATE, hasDraftInDb: false, isPublishedInDb: false };
   }
   const draftPath = 'portal_states/draft';
   try {
-    const draftSnap = await getDoc(doc(db, 'portal_states', 'draft'));
+    const [draftSnap, pubSnap] = await Promise.all([
+      getDoc(doc(db, 'portal_states', 'draft')),
+      getDoc(doc(db, 'portal_states', 'published')),
+    ]);
     if (draftSnap.exists()) {
       return {
         state: mergeWithDefaults(draftSnap.data() as Partial<PortalState>),
         hasDraftInDb: true,
+        isPublishedInDb: pubSnap.exists(),
       };
     }
-    const pubSnap = await getDoc(doc(db, 'portal_states', 'published'));
     if (pubSnap.exists()) {
       return {
         state: mergeWithDefaults(pubSnap.data() as Partial<PortalState>),
         hasDraftInDb: false,
+        isPublishedInDb: true,
       };
     }
-    return { state: INITIAL_PORTAL_STATE, hasDraftInDb: false };
+    return { state: INITIAL_PORTAL_STATE, hasDraftInDb: false, isPublishedInDb: false };
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, draftPath);
   }
@@ -204,7 +208,7 @@ export async function listInquiries(): Promise<InquirySubmission[]> {
   if (!isFirebaseConfigured) return [];
   const path = 'inquiries';
   try {
-    const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+    const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({
       id: d.id,

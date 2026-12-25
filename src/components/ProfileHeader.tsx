@@ -25,25 +25,29 @@ export function ProfileHeader({
     <header className="w-full text-center">
       {showBanner && (
         <div
-          className={`relative w-full overflow-hidden border border-black/10 shadow-[0_14px_32px_-14px_rgba(9,9,11,0.22)] ${
-            compact ? 'h-32 rounded-2xl' : 'h-44 sm:h-52 rounded-[26px]'
+          className={`relative w-full overflow-hidden border border-[var(--theme-border)] shadow-[var(--theme-shadow)] bg-[var(--theme-bg-alt)] ${
+            compact ? 'h-28 rounded-2xl' : 'h-48 sm:h-56 rounded-[26px]'
           }`}
         >
           <img
             src={portal.bannerUrl}
-            alt={`${portal.businessName} studio banner`}
+            alt={`${portal.brandTitle} banner`}
             referrerPolicy="no-referrer"
             onError={() => setBannerFailed(true)}
-            className="w-full h-full object-cover grayscale contrast-[1.06]"
+            className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-white/15" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
         </div>
       )}
 
-      <div className={`flex flex-col items-center ${showBanner ? (compact ? '-mt-9' : '-mt-12') : 'pt-2'} relative z-10`}>
+      <div
+        className={`flex flex-col items-center ${
+          showBanner ? (compact ? '-mt-9' : '-mt-12') : 'pt-2'
+        } relative z-10`}
+      >
         <div
-          className={`rounded-full p-1 bg-white/95 border border-black/15 shadow-[0_12px_28px_-10px_rgba(9,9,11,0.26)] backdrop-blur-md ${
-            compact ? 'w-18 h-18' : 'w-24 h-24 sm:w-26 sm:h-26'
+          className={`rounded-full p-1 bg-[var(--theme-surface-strong)] border border-[var(--theme-border-strong)] shadow-[var(--theme-shadow)] ${
+            compact ? 'w-16 h-16' : 'w-20 h-20 sm:w-24 sm:h-24'
           }`}
         >
           {displayAvatar && !avatarFailed ? (
@@ -52,7 +56,7 @@ export function ProfileHeader({
               alt={`${portal.brandTitle} logo`}
               referrerPolicy="no-referrer"
               onError={() => setAvatarFailed(true)}
-              className="w-full h-full rounded-full object-cover grayscale"
+              className="w-full h-full rounded-full object-cover"
             />
           ) : (
             <MStudiosMonogram className="w-full h-full rounded-full" />
@@ -60,37 +64,43 @@ export function ProfileHeader({
         </div>
 
         <h1
-          className={`mt-4 text-[#09090B] tracking-[0.06em] text-balance ${
-            isEditorialSerif ? 'font-brand-serif font-semibold' : 'font-ui-sans font-bold tracking-tight'
-          } ${compact ? 'text-2xl' : 'text-[1.9rem] sm:text-[2.25rem] leading-tight'}`}
+          className={`mt-3 text-[var(--theme-text)] tracking-[0.02em] text-balance ${
+            isEditorialSerif
+              ? 'font-brand-serif font-semibold'
+              : 'font-ui-sans font-bold tracking-tight'
+          } ${compact ? 'text-[1.55rem] leading-tight' : 'text-[2rem] sm:text-[2.45rem] leading-[1.12]'}`}
         >
-          {portal.businessName}
+          {portal.brandTitle || 'M Studios'}
         </h1>
 
         {portal.tagline && (
-          <p className="mt-1.5 text-[11px] sm:text-xs font-semibold tracking-[0.22em] text-[#52525B] uppercase">
+          <p
+            className={`mt-1.5 font-medium tracking-[0.12em] text-[var(--theme-text-muted)] uppercase text-balance ${
+              compact ? 'text-[10.5px]' : 'text-[11.5px] sm:text-[13px]'
+            }`}
+          >
             {portal.tagline}
           </p>
         )}
 
         {portal.bio && (
           <p
-            className={`mt-3 text-[#52525B] leading-relaxed max-w-[36ch] mx-auto ${
-              compact ? 'text-xs' : 'text-sm sm:text-[15px]'
+            className={`mt-2.5 text-[var(--theme-text-muted)] leading-relaxed max-w-[38ch] mx-auto ${
+              compact ? 'text-[12.5px]' : 'text-[15.5px] sm:text-[17px]'
             }`}
           >
             {portal.bio}
           </p>
         )}
 
-        {portal.locationText && (
+        {portal.locationText && !portal.locationText.toLowerCase().includes('add your studio') && (
           <button
             type="button"
             onClick={onLocationClick}
-            className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#52525B] hover:text-[#09090B] transition-colors min-h-[36px] px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#09090B] rounded-lg"
+            className="mt-2 inline-flex items-center gap-1.5 text-[14px] text-[var(--theme-text-muted)] hover:text-[var(--theme-text)] transition-colors min-h-[40px] px-3 rounded-xl focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)]"
           >
-            <MapPin className="w-3.5 h-3.5 text-[#52525B] shrink-0" />
-            <span className="truncate max-w-[290px] sm:max-w-[360px]">{portal.locationText}</span>
+            <MapPin className="w-4 h-4 shrink-0" />
+            <span className="max-w-[290px] sm:max-w-[360px] leading-snug">{portal.locationText}</span>
           </button>
         )}
       </div>

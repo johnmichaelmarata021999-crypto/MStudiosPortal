@@ -1,3 +1,5 @@
+import { ThemeId } from '../utils/themes';
+
 export type ButtonStyleType =
   | 'standard-glass'
   | 'premium-glass'
@@ -12,7 +14,8 @@ export type LinkActionType =
   | 'services'
   | 'contact'
   | 'location'
-  | 'promotions';
+  | 'promotions'
+  | 'events';
 
 export type SocialPlatform =
   | 'facebook'
@@ -24,81 +27,57 @@ export type SocialPlatform =
   | 'email'
   | 'phone';
 
-export type UserRole = 'administrator' | 'client';
+export type UserRole = 'administrator';
 
 export type BootloaderFormat = 'mp4' | 'webm' | 'gif' | 'lottie';
 
-export type WeddingLinkType =
-  | 'google-drive'
-  | 'website'
-  | 'facebook'
-  | 'instagram'
-  | 'tiktok';
+export type EventCategory = 'Wedding' | 'Birthday' | 'Portrait' | 'Couple' | 'Family' | 'Event';
 
-export type WeddingThemePreset =
-  | 'champagne-ivory'
-  | 'warm-beige'
-  | 'soft-cream'
-  | 'noir-glass'
-  | 'rose-blush'
-  | 'sage-atelier';
+export type EventDeliveryStatus = 'Preparing' | 'In Progress' | 'Partially Delivered' | 'Delivered';
 
-export type WeddingButtonStyle = 'glass' | 'solid' | 'outline' | 'shadow';
-export type WeddingTypographyStyle = 'editorial-serif' | 'modern-sans' | 'classic-italic';
-export type WeddingPhotoLayout = 'grid' | 'carousel';
+export type EventLinkKind = 'photo' | 'video' | 'drive' | 'website' | 'download';
 
-export interface WeddingLink {
+export interface EventLinkItem {
+  id: string;
+  label: string;
+  description: string;
+  url: string;
+  kind: EventLinkKind;
+  isGoogleDrive?: boolean;
+  requiresPermissionNote?: boolean;
+  order: number;
+}
+
+export interface EventAnnouncement {
   id: string;
   title: string;
-  description?: string;
-  url: string;
-  linkType: WeddingLinkType;
-  icon: string;
-  iconUrl?: string;
-  featured?: boolean;
-  visible: boolean;
-  order: number;
+  message: string;
+  date: string;
 }
 
-export interface WeddingPhoto {
+export interface StudioEvent {
   id: string;
-  url: string;
-  caption?: string;
-  visible: boolean;
-  order: number;
-}
-
-export interface WeddingTheme {
-  preset: WeddingThemePreset;
-  backgroundColor: string;
-  accentColor: string;
-  textColor?: string;
-  buttonStyle?: WeddingButtonStyle;
-  typography?: WeddingTypographyStyle;
-  cardOpacity: number;
-  blurIntensity: number;
-  borderRadius: number;
-  backdropOpacity?: number;
-  backdropBlur?: number;
-  photoLayout?: WeddingPhotoLayout;
-  showMonogram?: boolean;
-}
-
-export interface WeddingPortal {
   slug: string;
-  coupleName: string;
-  weddingDate: string;
-  monogramText: string;
-  monogramImageUrl: string;
-  backdropImageUrl: string;
-  welcomeMessage: string;
-  footerText: string;
-  isPublished: boolean;
-  theme: WeddingTheme;
-  links: WeddingLink[];
-  photos: WeddingPhoto[];
+  title: string;
+  clientNames: string;
+  category: EventCategory;
+  eventDate: string;
+  location: string;
+  coverImageUrl: string;
+  description: string;
+  deliveryStatus: EventDeliveryStatus;
+  deliveryNote: string;
+  themeId: ThemeId | '';
+  published: boolean;
+  contactEmail: string;
+  contactPhone: string;
+  contactNote: string;
+  driveAccessHelp: string;
+  links: EventLinkItem[];
+  announcements: EventAnnouncement[];
   updatedBy?: string;
   updatedAt?: unknown;
+  createdAt?: unknown;
 }
 
 export interface PortalLink {
@@ -157,15 +136,20 @@ export interface PortfolioItem {
   imageUrl: string;
   aspectRatio: 'portrait' | 'landscape' | 'square';
   caption: string;
+  visible: boolean;
   order: number;
 }
 
 export interface AppearanceSettings {
+  themeId?: ThemeId;
   backgroundColor: string;
+  backgroundImageUrl: string;
   accentColor: string;
   cardOpacity: number;
   blurIntensity: number;
   borderRadius: number;
+  spacing: 'compact' | 'comfortable' | 'airy';
+  animationsEnabled: boolean;
   defaultButtonStyle: ButtonStyleType;
   typography: 'editorial-serif' | 'modern-clean';
   showBanner: boolean;
@@ -177,7 +161,6 @@ export interface AppearanceSettings {
   bootloaderFormat: BootloaderFormat;
   bootloaderDurationMs: number;
   bootloaderVersion?: number;
-  showWelcomeScreen?: boolean;
 }
 
 export interface PortalState {

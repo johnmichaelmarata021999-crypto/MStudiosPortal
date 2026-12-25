@@ -1,9 +1,9 @@
 import {
   browserLocalPersistence,
   browserSessionPersistence,
-  createUserWithEmailAndPassword,
+  EmailAuthProvider,
   GoogleAuthProvider,
-  sendEmailVerification,
+  reauthenticateWithCredential,
   sendPasswordResetEmail,
   setPersistence,
   signInWithEmailAndPassword,
@@ -23,7 +23,7 @@ import {
   setDoc,
   updateDoc,
 } from 'firebase/firestore';
-import { AdminRecord, UserProfile, UserRole } from '../types/portal';
+import { AdminRecord, UserProfile } from '../types/portal';
 import { BOOTSTRAPPED_ADMIN_EMAILS } from '../utils/defaults';
 import { clampText } from '../utils/urlSafety';
 import {
@@ -64,19 +64,6 @@ export async function signInWithEmail(
   return credential.user;
 }
 
-export async function registerWithEmail(
-  fullName: string,
-  email: string,
-  password: string
-): Promise<User> {
-  assertFirebaseReady();
-  const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  const cleanName = clampText(fullName.trim(), 100) || 'M Studios Member';
-  await updateProfile(credential.user, { displayName: cleanName });
-  await sendEmailVerification(credential.user);
-  return credential.user;
-}
-
 export async function signInWithGoogle(rememberMe = true): Promise<User> {
   assertFirebaseReady();
   await setPersistence(
@@ -94,14 +81,6 @@ export async function resetPassword(email: string): Promise<void> {
   await sendPasswordResetEmail(auth, email.trim());
 }
 
-export async function resendVerificationEmail(): Promise<void> {
-  assertFirebaseReady();
-  if (!auth.currentUser) {
-    throw new Error('No authenticated user found.');
-  }
-  await sendEmailVerification(auth.currentUser);
-}
-
 export async function logoutUser(): Promise<void> {
   assertFirebaseReady();
   await signOut(auth);
@@ -110,7 +89,6 @@ export async function logoutUser(): Promise<void> {
 export async function resolveAdminStatus(user: User | null): Promise<boolean> {
   if (!user || !user.emailVerified || !isFirebaseConfigured) return false;
   if (isBootstrappedOwnerUser(user)) return true;
-  const adminDocPath = `admins/${user.uid}`;
   try {
     const snap = await getDoc(doc(db, 'admins', user.uid));
     return snap.exists();
@@ -121,19 +99,9 @@ export async function resolveAdminStatus(user: User | null): Promise<boolean> {
 
 export async function ensureUserProfileDocument(user: User): Promise<UserProfile | null> {
   if (!isFirebaseConfigured) return null;
-  const isOwnerAdmin = isBootstrappedOwnerUser(user);
-  const isRegistryAdmin = await resolveAdminStatus(user);
-  const effectiveRole: UserRole = isOwnerAdmin || isRegistryAdmin ? 'administrator' : 'client';
-
-  // Firestore security rules require verified email for profile writes
-  if (!user.emailVerified) {
-    return {
-      uid: user.uid,
-      displayName: user.displayName || user.email?.split('@')[0] || 'Studio User',
-      email: user.email || '',
-      photoURL: user.photoURL || '',
-      role: 'client',
-    };
+  const isOwnerAdmin = await resolveAdminStatus(user);
+  if (!isOwnerAdmin || !user.emailVerified) {
+    return null;
   }
 
   const userPath = `users/${user.uid}`;
@@ -144,16 +112,16 @@ export async function ensureUserProfileDocument(user: User): Promise<UserProfile
       const existing = snap.data() as UserProfile;
       return {
         ...existing,
-        role: effectiveRole,
+        role: 'administrator',
       };
     }
 
     const payload = {
       uid: user.uid,
-      displayName: clampText(user.displayName || user.email?.split('@')[0] || 'Studio User', 100),
+      displayName: clampText(user.displayName || user.email?.split('@')[0] || 'M Studios Owner', 100),
       email: clampText(user.email || '', 200),
       photoURL: clampText(user.photoURL || '', 1000),
-      role: effectiveRole,
+      role: 'administrator' as const,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -163,7 +131,7 @@ export async function ensureUserProfileDocument(user: User): Promise<UserProfile
       displayName: payload.displayName,
       email: payload.email,
       photoURL: payload.photoURL,
-      role: effectiveRole,
+      role: 'administrator',
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, userPath);
@@ -199,21 +167,20 @@ export async function updateUserAccountProfile(
   }
 }
 
-export async function updateUserAccountPassword(newPassword: string): Promise<void> {
+export async function updateUserAccountPassword(
+  newPassword: string,
+  currentPassword?: string
+): Promise<void> {
   assertFirebaseReady();
-  if (!auth.currentUser) throw new Error('You must be signed in.');
-  await updatePassword(auth.currentUser, newPassword);
-}
+  const currentUser = auth.currentUser;
+  if (!currentUser) throw new Error('You must be signed in.');
 
-export async function listRegisteredUsers(): Promise<UserProfile[]> {
-  assertFirebaseReady();
-  const path = 'users';
-  try {
-    const snap = await getDocs(collection(db, path));
-    return snap.docs.map((d) => d.data() as UserProfile);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+  if (currentPassword && currentUser.email) {
+    const credential = EmailAuthProvider.credential(currentUser.email, currentPassword);
+    await reauthenticateWithCredential(currentUser, credential);
   }
+
+  await updatePassword(currentUser, newPassword);
 }
 
 export async function listAdminRecords(): Promise<AdminRecord[]> {
@@ -238,10 +205,6 @@ export async function grantAdminRole(targetUid: string, targetEmail: string): Pr
       grantedBy: auth.currentUser.uid,
       createdAt: serverTimestamp(),
     });
-    await updateDoc(doc(db, 'users', targetUid), {
-      role: 'administrator',
-      updatedAt: serverTimestamp(),
-    });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, adminPath);
   }
@@ -252,10 +215,6 @@ export async function revokeAdminRole(targetUid: string): Promise<void> {
   const adminPath = `admins/${targetUid}`;
   try {
     await deleteDoc(doc(db, 'admins', targetUid));
-    await updateDoc(doc(db, 'users', targetUid), {
-      role: 'client',
-      updatedAt: serverTimestamp(),
-    });
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, adminPath);
   }

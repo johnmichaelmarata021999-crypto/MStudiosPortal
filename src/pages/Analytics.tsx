@@ -5,6 +5,14 @@ import { AnalyticsSummary } from '../types/portal';
 import { GlassButton } from '../components/GlassButton';
 import { GlassCard } from '../components/GlassCard';
 
+function formatEventType(type: string): string {
+  if (type === 'page_view') return 'Page view';
+  if (type === 'link_click') return 'Link click';
+  if (type === 'service_click') return 'Service click';
+  if (type === 'portfolio_view') return 'Portfolio view';
+  return type;
+}
+
 export function Analytics() {
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,11 +46,11 @@ export function Analytics() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-brand-serif text-2xl font-semibold text-[#09090B]">
+          <h2 className="font-brand-serif text-2xl font-semibold text-[#514536]">
             Portal Analytics
           </h2>
-          <p className="text-xs text-[#52525B]">
-            Privacy-conscious visit & link engagement metrics (no visitor PII collected)
+          <p className="text-xs text-[#78664F]">
+            Real visit and engagement metrics recorded from your public portal
           </p>
         </div>
         <GlassButton size="sm" variant="secondary" onClick={load} disabled={loading}>
@@ -52,59 +60,65 @@ export function Analytics() {
       </div>
 
       {errorMsg && (
-        <div className="p-3 rounded-2xl bg-zinc-100 border border-black/15 text-xs text-[#09090B]">
+        <div className="p-3 rounded-2xl bg-[#F2E9DC] border border-[#C8B69D]/60 text-xs text-[#514536]">
           {errorMsg}
         </div>
       )}
 
       {/* Summary KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <GlassCard opacity={84} blur={16} radius={20} className="p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[#52525B]">
+        <GlassCard opacity={86} blur={16} radius={20} className="p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#78664F]">
             Total Page Views
           </div>
-          <div className="font-brand-serif text-3xl font-semibold text-[#09090B] mt-1 tabular-nums">
+          <div className="font-brand-serif text-3xl font-semibold text-[#514536] mt-1 tabular-nums">
             {summary?.totalViews ?? 0}
           </div>
         </GlassCard>
 
-        <GlassCard opacity={84} blur={16} radius={20} className="p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[#52525B]">
+        <GlassCard opacity={86} blur={16} radius={20} className="p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#78664F]">
             Unique Sessions
           </div>
-          <div className="font-brand-serif text-3xl font-semibold text-[#09090B] mt-1 tabular-nums">
+          <div className="font-brand-serif text-3xl font-semibold text-[#514536] mt-1 tabular-nums">
             {summary?.uniqueSessions ?? 0}
           </div>
         </GlassCard>
 
-        <GlassCard opacity={84} blur={16} radius={20} className="p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[#52525B]">
+        <GlassCard opacity={86} blur={16} radius={20} className="p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#78664F]">
             Total Link Clicks
           </div>
-          <div className="font-brand-serif text-3xl font-semibold text-[#09090B] mt-1 tabular-nums">
+          <div className="font-brand-serif text-3xl font-semibold text-[#514536] mt-1 tabular-nums">
             {summary?.totalClicks ?? 0}
           </div>
         </GlassCard>
 
-        <GlassCard opacity={84} blur={16} radius={20} className="p-4">
-          <div className="text-[11px] uppercase tracking-wider text-[#52525B]">
-            Top Link
+        <GlassCard opacity={86} blur={16} radius={20} className="p-4">
+          <div className="text-[11px] uppercase tracking-wider text-[#78664F]">
+            Most Popular Link
           </div>
-          <div className="text-sm font-semibold text-[#09090B] mt-2 truncate">
+          <div className="text-sm font-semibold text-[#514536] mt-2 truncate">
             {summary?.clicksByLink[0]?.label || 'No clicks yet'}
           </div>
         </GlassCard>
       </div>
 
       {/* 7-Day Activity Chart */}
-      <GlassCard opacity={84} blur={18} radius={24} className="p-5 sm:p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-[#09090B]">
+      <GlassCard opacity={86} blur={18} radius={24} className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 className="text-sm font-semibold text-[#514536]">
             Daily Activity (Last 7 Days)
           </h3>
-          <div className="flex items-center gap-4 text-[11px] text-[#52525B]">
-            <span>Black: Views</span>
-            <span>Silver: Clicks</span>
+          <div className="flex items-center gap-4 text-[11px] text-[#78664F]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#514536]" />
+              Views
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#C8B69D]" />
+              Clicks
+            </span>
           </div>
         </div>
 
@@ -116,17 +130,17 @@ export function Analytics() {
               <div key={day.dateKey} className="flex flex-col items-center h-full justify-end gap-1.5">
                 <div className="w-full flex items-end justify-center gap-1 h-28">
                   <div
-                    className="w-3 rounded-t-md bg-[#09090B] transition-all"
-                    style={{ height: `${Math.max(4, viewH)}%` }}
+                    className="w-3 rounded-t-md bg-[#514536] transition-all"
+                    style={{ height: `${day.views > 0 ? Math.max(8, viewH) : 2}%` }}
                     title={`${day.views} views`}
                   />
                   <div
-                    className="w-3 rounded-t-md bg-[#A1A1AA] transition-all"
-                    style={{ height: `${Math.max(4, clickH)}%` }}
+                    className="w-3 rounded-t-md bg-[#C8B69D] transition-all"
+                    style={{ height: `${day.clicks > 0 ? Math.max(8, clickH) : 2}%` }}
                     title={`${day.clicks} clicks`}
                   />
                 </div>
-                <span className="text-[10px] text-[#52525B] tabular-nums">
+                <span className="text-[10px] text-[#78664F] tabular-nums">
                   {day.dateKey.slice(5)}
                 </span>
               </div>
@@ -137,60 +151,93 @@ export function Analytics() {
 
       {/* Link & Service Breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <GlassCard opacity={84} blur={16} radius={22} className="p-5">
-          <h3 className="text-sm font-semibold text-[#09090B] mb-3">
+        <GlassCard opacity={86} blur={16} radius={22} className="p-5">
+          <h3 className="text-sm font-semibold text-[#514536] mb-3">
             Clicks per Link
           </h3>
           {summary && summary.clicksByLink.length > 0 ? (
-            <div className="divide-y divide-black/10">
+            <div className="divide-y divide-[#C8B69D]/35">
               {summary.clicksByLink.map((item) => (
                 <div
                   key={item.id}
                   className="py-2.5 flex items-center justify-between gap-3 text-xs"
                 >
-                  <span className="text-[#09090B] font-medium truncate">
+                  <span className="text-[#514536] font-medium truncate">
                     {item.label}
                   </span>
-                  <span className="text-[#52525B] font-semibold tabular-nums shrink-0">
+                  <span className="text-[#78664F] font-semibold tabular-nums shrink-0">
                     {item.count}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#52525B]">
+            <p className="text-xs text-[#78664F]">
               Link click data will appear as visitors interact with your portal.
             </p>
           )}
         </GlassCard>
 
-        <GlassCard opacity={84} blur={16} radius={22} className="p-5">
-          <h3 className="text-sm font-semibold text-[#09090B] mb-3">
+        <GlassCard opacity={86} blur={16} radius={22} className="p-5">
+          <h3 className="text-sm font-semibold text-[#514536] mb-3">
             Popular Services
           </h3>
           {summary && summary.popularServices.length > 0 ? (
-            <div className="divide-y divide-black/10">
+            <div className="divide-y divide-[#C8B69D]/35">
               {summary.popularServices.map((item) => (
                 <div
                   key={item.id}
                   className="py-2.5 flex items-center justify-between gap-3 text-xs"
                 >
-                  <span className="text-[#09090B] font-medium truncate">
+                  <span className="text-[#514536] font-medium truncate">
                     {item.label}
                   </span>
-                  <span className="text-[#52525B] font-semibold tabular-nums shrink-0">
+                  <span className="text-[#78664F] font-semibold tabular-nums shrink-0">
                     {item.count}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#52525B]">
+            <p className="text-xs text-[#78664F]">
               Service interest counts will appear here once visitors explore services.
             </p>
           )}
         </GlassCard>
       </div>
+
+      {/* Recent Activity */}
+      <GlassCard opacity={86} blur={16} radius={22} className="p-5">
+        <h3 className="text-sm font-semibold text-[#514536] mb-3">
+          Recent Activity
+        </h3>
+        {summary && summary.recentEvents.length > 0 ? (
+          <div className="divide-y divide-[#C8B69D]/30">
+            {summary.recentEvents.slice(0, 10).map((evt, idx) => (
+              <div
+                key={evt.id || `${evt.type}-${idx}`}
+                className="py-2.5 flex items-center justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0 truncate">
+                  <span className="font-semibold text-[#514536]">
+                    {formatEventType(evt.type)}
+                  </span>
+                  {evt.targetLabel && (
+                    <span className="text-[#78664F]"> · {evt.targetLabel}</span>
+                  )}
+                </div>
+                <span className="text-[11px] text-[#78664F] tabular-nums shrink-0">
+                  {evt.dateKey}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-[#78664F]">
+            Recent portal visits and link clicks will appear here in real time.
+          </p>
+        )}
+      </GlassCard>
     </div>
   );
 }

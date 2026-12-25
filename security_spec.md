@@ -2,7 +2,7 @@
 
 ## 1. Data Invariants
 1. **Public vs Draft Isolation**: Only `/portal_states/published` is readable by unauthenticated public visitors. `/portal_states/draft` is readable and writable exclusively by verified administrators.
-2. **Non-Self-Admin Escalation**: Standard users registering via `/users/{uid}` are strictly restricted to `role == "client"` and cannot write to `/admins/{uid}` or promote their own `role` field.
+2. **No Public Registration / Strict Admin Only**: Only verified administrators (`isAdmin()`) can create or update records in `/users/{uid}`, and `role` is locked exclusively to `"administrator"`. Public visitors cannot self-register or write to `/admins/{uid}`.
 3. **Bootstrapped Owner Authority**: Only the verified studio owner (`mstudiosdofficial@gmail.com` with `email_verified == true`) or an admin UID registered in `/admins/{uid}` can mutate portal states, read inquiries, or view analytics. Only the bootstrapped owner can grant/revoke `/admins/{uid}`.
 4. **Immutable Temporal & Ownership Integrity**: `createdAt` and `updatedAt` are validated against `request.time`; `uid` fields must match `request.auth.uid` on self-creation and remain immutable on update.
 5. **Bounded Payloads & Array Caps**: All string fields have strict `.size()` bounds; portal arrays (`links <= 30`, `socials <= 20`, `services <= 20`, `promotions <= 15`, `portfolio <= 50`) are size-bounded and element-type validated.

@@ -1,22 +1,29 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Camera, Share2, X } from 'lucide-react';
 import { trackAnalyticsEvent } from '../services/analyticsService';
 import { isFirebaseConfigured } from '../services/firebase';
 import { subscribePublishedPortal } from '../services/portalService';
-import { PortalState } from '../types/portal';
-import { DEFAULT_WEDDING_PORTAL_SLUG, INITIAL_PORTAL_STATE } from '../utils/defaults';
-import { GlassButton } from '../components/GlassButton';
+import { PortfolioItem, PortalLink, PortalState, SocialLink } from '../types/portal';
+import { INITIAL_PORTAL_STATE } from '../utils/defaults';
+import { isValidHttpUrl, sanitizeExternalUrl } from '../utils/urlSafety';
+import { BookingContactModal } from '../components/BookingContactModal';
 import { GlassCard } from '../components/GlassCard';
-import { MStudiosMonogram } from '../components/MStudiosMonogram';
+import { LinkButton } from '../components/LinkButton';
+import { PortfolioGalleryModal } from '../components/PortfolioGalleryModal';
+import { ProfileHeader } from '../components/ProfileHeader';
+import { ShareQrModal } from '../components/ShareQrModal';
+import { SocialIcons } from '../components/SocialIcons';
 
 export function PublicLandingPage() {
-  const navigate = useNavigate();
   const [portal, setPortal] = useState<PortalState>(INITIAL_PORTAL_STATE);
   const [loaded, setLoaded] = useState(!isFirebaseConfigured);
-  const [bannerFailed, setBannerFailed] = useState(false);
-  const [avatarFailed, setAvatarFailed] = useState(false);
-  const [exiting, setExiting] = useState(false);
+  const [modalMode, setModalMode] = useState<'booking' | 'contact' | 'location' | null>(null);
+  const [initialService, setInitialService] = useState('');
+  const [portfolioOpen, setPortfolioOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [lightboxItem, setLightboxItem] = useState<PortfolioItem | null>(null);
   const viewTrackedRef = useRef(false);
 
   useEffect(() => {
@@ -34,124 +41,468 @@ export function PublicLandingPage() {
   }, []);
 
   useEffect(() => {
-    if (
-      loaded &&
-      portal.appearance.showWelcomeScreen !== false &&
-      !viewTrackedRef.current &&
-      isFirebaseConfigured
-    ) {
+    if (loaded && !viewTrackedRef.current && isFirebaseConfigured) {
       viewTrackedRef.current = true;
-      void trackAnalyticsEvent('page_view', portal.slug || 'm-studios', portal.businessName);
+      void trackAnalyticsEvent('page_view', portal.slug || 'm-studios', portal.brandTitle);
     }
-  }, [loaded, portal.appearance.showWelcomeScreen, portal.businessName, portal.slug]);
+  }, [loaded, portal.brandTitle, portal.slug]);
 
-  if (loaded && portal.appearance.showWelcomeScreen === false) {
-    return <Navigate to={`/wedding/${DEFAULT_WEDDING_PORTAL_SLUG}`} replace />;
-  }
-
-  const handleEnter = () => {
-    if (exiting) return;
-    setExiting(true);
-    void trackAnalyticsEvent('link_click', 'enter-wedding-portal', 'Enter');
-    window.setTimeout(() => {
-      navigate(`/wedding/${DEFAULT_WEDDING_PORTAL_SLUG}`);
-    }, 260);
+  const showNotice = (msg: string) => {
+    setNotice(msg);
+    window.setTimeout(() => setNotice(''), 3200);
   };
 
-  const displayAvatar = portal.profileImageUrl || portal.logoUrl;
-  const showBanner = portal.appearance.showBanner && Boolean(portal.bannerUrl) && !bannerFailed;
-  const isEditorialSerif = portal.appearance.typography !== 'modern-clean';
-  const rawBg = (portal.appearance.backgroundColor || '').toUpperCase();
-  const isLegacyWarmBg = ['#F2E9DC', '#FBF8F3', '#EAE0D0', '#E6DAC8', ''].includes(rawBg);
-  const canvasBg = isLegacyWarmBg ? '#F4F4F6' : portal.appearance.backgroundColor;
+  // Match the Admin Live Preview faithfully: show every enabled M Studios link (excluding legacy event-gallery links)
+  const activeLinks = useMemo(
+    () =>
+      [...portal.links]
+        .filter((l) => l.enabled && l.actionType !== 'events' && l.url !== '/events')
+        .sort((a, b) => a.order - b.order),
+    [portal.links]
+  );
 
-  const displayBio =
-    !portal.bio ||
-    portal.bio ===
-      'Every moment tells a story. Let us capture yours. Explore our photography services, discover our portfolio, and book your next photoshoot with M Studios.'
-      ? 'From elegant portraits to cinematic storytelling, we transform moments into timeless works of art.'
-      : portal.bio;
+  const visibleServices = useMemo(
+    () =>
+      [...portal.services]
+        .filter((s) => s.enabled)
+        .sort((a, b) => a.order - b.order),
+    [portal.services]
+  );
+
+  const visiblePortfolio = useMemo(
+    () =>
+      [...portal.portfolio]
+        .filter((p) => p.visible !== false && Boolean(p.imageUrl))
+        .sort((a, b) => a.order - b.order),
+    [portal.portfolio]
+  );
+
+  const activePromotions = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return portal.promotions.filter((promo) => {
+      if (!promo.visible) return false;
+      if (promo.startDate && today < promo.startDate) return false;
+      if (promo.endDate && today > promo.endDate) return false;
+      return true;
+    });
+  }, [portal.promotions]);
+
+  const handleLinkActivate = (link: PortalLink, e: React.MouseEvent) => {
+    void trackAnalyticsEvent('link_click', link.id, link.title);
+
+    if (link.actionType === 'booking') {
+      e.preventDefault();
+      setInitialService('');
+      setModalMode('booking');
+      return;
+    }
+    if (link.actionType === 'contact') {
+      e.preventDefault();
+      setModalMode('contact');
+      return;
+    }
+    if (link.actionType === 'location') {
+      e.preventDefault();
+      setModalMode('location');
+      return;
+    }
+    if (link.actionType === 'portfolio') {
+      e.preventDefault();
+      void trackAnalyticsEvent('portfolio_view', 'portfolio-section', 'Portfolio Gallery');
+      setPortfolioOpen(true);
+      return;
+    }
+    if (link.actionType === 'services') {
+      e.preventDefault();
+      const el = document.getElementById('services');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (link.actionType === 'promotions') {
+      e.preventDefault();
+      const el = document.getElementById('promotions');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        showNotice('No active special offers right now. Please check back soon.');
+      }
+      return;
+    }
+
+    const safeHref = sanitizeExternalUrl(link.url);
+    if (!isValidHttpUrl(safeHref) && !safeHref.startsWith('mailto:') && !safeHref.startsWith('tel:')) {
+      e.preventDefault();
+      showNotice(`${link.title} link has not been configured yet.`);
+    }
+  };
+
+  const handleSocialClick = (social: SocialLink) => {
+    void trackAnalyticsEvent('link_click', `social-${social.platform}`, social.label);
+  };
+
+  const publicUrl = `${window.location.origin}/`;
+  const animationsClass = portal.appearance.animationsEnabled !== false ? 'ms-animate-in' : '';
+  const linkGapClass =
+    portal.appearance.spacing === 'compact'
+      ? 'space-y-2.5'
+      : portal.appearance.spacing === 'airy'
+        ? 'space-y-4'
+        : 'space-y-3';
+
+  const bgImageUrl = portal.appearance.backgroundImageUrl;
 
   return (
     <div
-      className={`min-h-dvh flex items-center justify-center px-4 py-6 pb-safe overflow-hidden transition-all duration-300 ease-out ${
-        exiting ? 'opacity-0 scale-[0.985]' : 'opacity-100 scale-100'
-      }`}
-      style={{
-        backgroundColor: canvasBg,
-        backgroundImage:
-          'radial-gradient(at 14% 10%, rgba(255,255,255,0.98) 0px, transparent 52%), radial-gradient(at 88% 14%, rgba(9,9,11,0.13) 0px, transparent 46%), radial-gradient(at 48% 92%, rgba(24,24,27,0.09) 0px, transparent 55%)',
-      }}
+      className="min-h-dvh w-full overflow-x-hidden pb-safe ms-theme-canvas"
+      style={
+        bgImageUrl
+          ? {
+              backgroundImage: `linear-gradient(180deg, var(--theme-surface) 0%, var(--theme-bg) 100%), url("${bgImageUrl}")`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundAttachment: 'fixed',
+            }
+          : undefined
+      }
     >
-      <main className="w-full max-w-[390px]">
-        <GlassCard
-          opacity={portal.appearance.cardOpacity}
-          blur={portal.appearance.blurIntensity}
-          radius={portal.appearance.borderRadius}
-          className="p-5 sm:p-6 text-center"
+      {/* Quiet Top-Right Share Control */}
+      <div className="max-w-[440px] mx-auto px-4 pt-safe flex items-center justify-end">
+        <button
+          type="button"
+          onClick={() => setShareOpen(true)}
+          aria-label="Share M Studios"
+          className="ms-glass-button inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold min-h-[40px] whitespace-nowrap shrink-0"
         >
-          {showBanner && (
-            <div className="relative w-full h-40 rounded-2xl overflow-hidden border border-black/10 shadow-[0_14px_30px_-14px_rgba(9,9,11,0.28)]">
-              <img
-                src={portal.bannerUrl}
-                alt={`${portal.businessName} studio interior`}
-                referrerPolicy="no-referrer"
-                onError={() => setBannerFailed(true)}
-                className="w-full h-full object-cover grayscale contrast-[1.08]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-white/15" />
+          <Share2 className="w-3.5 h-3.5" />
+          <span>Share</span>
+        </button>
+      </div>
+
+      {notice && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-5 py-3 rounded-2xl bg-[var(--theme-accent)] text-[var(--theme-accent-text)] text-[14px] font-medium shadow-xl max-w-[90vw] text-center"
+        >
+          {notice}
+        </div>
+      )}
+
+      {/* Centered Mobile-First M Studios Portal */}
+      <main className="w-full max-w-[440px] mx-auto px-5 pt-2 pb-16 space-y-6">
+        <section className={animationsClass}>
+          <ProfileHeader
+            portal={portal}
+            onLocationClick={() => setModalMode('location')}
+          />
+
+          <div className="mt-4">
+            <SocialIcons socials={portal.socials} onSocialClick={handleSocialClick} />
+          </div>
+        </section>
+
+        {/* Featured Promotions (only shown when configured & enabled) */}
+        {portal.appearance.showPromotions && activePromotions.length > 0 && (
+          <section id="promotions" className={`space-y-3.5 ${animationsClass}`}>
+            {activePromotions.map((promo) => {
+              const safeUrl = sanitizeExternalUrl(promo.url);
+              const isExternal = isValidHttpUrl(safeUrl);
+              return (
+                <GlassCard
+                  key={promo.id}
+                  opacity={portal.appearance.cardOpacity}
+                  blur={portal.appearance.blurIntensity}
+                  radius={portal.appearance.borderRadius}
+                  className="overflow-hidden"
+                >
+                  {promo.bannerUrl && (
+                    <img
+                      src={promo.bannerUrl}
+                      alt={promo.title}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-40 object-cover"
+                    />
+                  )}
+                  <div className="p-5 space-y-2">
+                    <div className="text-[12px] font-semibold tracking-[0.14em] text-[var(--theme-gold)] uppercase">
+                      Special Offer
+                    </div>
+                    <h2 className="font-brand-serif text-[26px] font-semibold text-[var(--theme-text)] leading-snug">
+                      {promo.title}
+                    </h2>
+                    {promo.subtitle && (
+                      <p className="text-[15px] text-[var(--theme-text-muted)] leading-relaxed">
+                        {promo.subtitle}
+                      </p>
+                    )}
+                    <div className="pt-1">
+                      {isExternal ? (
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() =>
+                            void trackAnalyticsEvent('link_click', promo.id, promo.title)
+                          }
+                          className="ms-primary-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-[15px] font-semibold min-h-[48px]"
+                        >
+                          <span>{promo.ctaLabel || 'Learn More'}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void trackAnalyticsEvent('link_click', promo.id, promo.title);
+                            setInitialService(promo.title);
+                            setModalMode('booking');
+                          }}
+                          className="ms-primary-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl text-[15px] font-semibold min-h-[48px]"
+                        >
+                          <span>{promo.ctaLabel || 'Inquire Now'}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </GlassCard>
+              );
+            })}
+          </section>
+        )}
+
+        {/* Stacked M Studios Buttons */}
+        <section aria-label="M Studios Links" className={`${linkGapClass} ${animationsClass}`}>
+          {activeLinks.map((link) => (
+            <LinkButton
+              key={link.id}
+              link={link}
+              appearance={portal.appearance}
+              onActivate={handleLinkActivate}
+            />
+          ))}
+        </section>
+
+        {/* Photography Services (toggled in Admin) */}
+        {portal.appearance.showServices && visibleServices.length > 0 && (
+          <section id="services" className={`pt-4 space-y-3.5 ${animationsClass}`}>
+            <div className="flex items-end justify-between gap-3 px-1">
+              <div>
+                <h2 className="font-brand-serif text-[26px] font-semibold text-[var(--theme-text)] leading-tight">
+                  Photography Services
+                </h2>
+                <p className="text-[14px] text-[var(--theme-text-muted)] mt-0.5">
+                  Crafted sessions tailored to your story
+                </p>
+              </div>
+              <Link
+                to="/services"
+                className="text-[14px] font-semibold text-[var(--theme-text)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0 pb-0.5"
+              >
+                View all
+              </Link>
             </div>
-          )}
 
-          <div className={`flex flex-col items-center ${showBanner ? '-mt-11' : 'pt-2'} relative z-10`}>
-            <div className="w-22 h-22 rounded-full p-1 bg-white/95 border border-black/15 shadow-[0_14px_30px_-10px_rgba(9,9,11,0.28)] backdrop-blur-md">
-              {displayAvatar && !avatarFailed ? (
-                <img
-                  src={displayAvatar}
-                  alt={`${portal.brandTitle} logo`}
-                  referrerPolicy="no-referrer"
-                  onError={() => setAvatarFailed(true)}
-                  className="w-full h-full rounded-full object-cover grayscale"
-                />
-              ) : (
-                <MStudiosMonogram className="w-full h-full rounded-full" />
-              )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {visibleServices.map((service) => (
+                <GlassCard
+                  key={service.id}
+                  opacity={portal.appearance.cardOpacity}
+                  blur={portal.appearance.blurIntensity}
+                  radius={Math.min(24, portal.appearance.borderRadius || 20)}
+                  className="overflow-hidden flex flex-col"
+                >
+                  {service.thumbnailUrl && (
+                    <div className="aspect-[16/10] w-full bg-[var(--theme-bg-alt)] overflow-hidden">
+                      <img
+                        src={service.thumbnailUrl}
+                        alt={service.title}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  )}
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                    <div>
+                      <div className="text-[13px] text-[var(--theme-text-muted)]">
+                        {service.category}
+                        {service.price ? ` · ${service.price}` : ''}
+                      </div>
+                      <h3 className="font-brand-serif text-[21px] font-semibold text-[var(--theme-text)] mt-0.5 leading-snug">
+                        {service.title}
+                      </h3>
+                      <p className="text-[14px] text-[var(--theme-text-muted)] mt-1 leading-relaxed">
+                        {service.description}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void trackAnalyticsEvent('service_click', service.id, service.title);
+                        setInitialService(service.title);
+                        setModalMode('booking');
+                      }}
+                      className="ms-primary-btn w-full px-4 py-2.5 rounded-xl text-[14px] font-semibold min-h-[44px]"
+                    >
+                      Inquire &amp; Book
+                    </button>
+                  </div>
+                </GlassCard>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Selected Portfolio (toggled in Admin) */}
+        {portal.appearance.showPortfolio && (
+          <section id="portfolio" className={`pt-4 space-y-3.5 ${animationsClass}`}>
+            <div className="flex items-end justify-between gap-3 px-1">
+              <div>
+                <h2 className="font-brand-serif text-[26px] font-semibold text-[var(--theme-text)] leading-tight">
+                  Selected Portfolio
+                </h2>
+                <p className="text-[14px] text-[var(--theme-text-muted)] mt-0.5">
+                  Our curated photography archive
+                </p>
+              </div>
+              <Link
+                to="/portfolio"
+                className="text-[14px] font-semibold text-[var(--theme-text)] underline underline-offset-4 hover:opacity-80 whitespace-nowrap shrink-0 pb-0.5"
+              >
+                Full gallery
+              </Link>
             </div>
 
-            <h1
-              className={`mt-4 text-[#09090B] tracking-[0.06em] text-balance text-[1.75rem] leading-tight ${
-                isEditorialSerif ? 'font-brand-serif font-semibold' : 'font-ui-sans font-bold tracking-tight'
-              }`}
-            >
-              {portal.businessName || 'M STUDIOS PORTAL'}
-            </h1>
-
-            {displayBio && (
-              <p className="mt-3 text-[13px] text-[#52525B] leading-relaxed max-w-[34ch] mx-auto">
-                {displayBio}
-              </p>
+            {visiblePortfolio.length === 0 ? (
+              <GlassCard
+                opacity={portal.appearance.cardOpacity}
+                blur={portal.appearance.blurIntensity}
+                radius={portal.appearance.borderRadius}
+                className="p-7 text-center space-y-2"
+              >
+                <div className="w-11 h-11 rounded-2xl mx-auto bg-[var(--theme-accent-soft)] border border-[var(--theme-border)] flex items-center justify-center text-[var(--theme-text)]">
+                  <Camera className="w-5 h-5" />
+                </div>
+                <p className="font-brand-serif text-[22px] font-semibold text-[var(--theme-text)]">
+                  Gallery Updating Soon
+                </p>
+                <p className="text-[14px] text-[var(--theme-text-muted)] max-w-[34ch] mx-auto leading-relaxed">
+                  Authentic M Studios photographs will appear here as soon as new collections are published.
+                </p>
+              </GlassCard>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {visiblePortfolio.slice(0, 6).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      void trackAnalyticsEvent('portfolio_view', item.id, item.title);
+                      setLightboxItem(item);
+                    }}
+                    className={`group relative overflow-hidden rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-bg-alt)] text-left focus-visible:outline-[3px] focus-visible:outline-[var(--theme-focus)] ${
+                      item.aspectRatio === 'landscape'
+                        ? 'col-span-2 aspect-[16/10]'
+                        : item.aspectRatio === 'square'
+                          ? 'aspect-square'
+                          : 'aspect-[3/4]'
+                    }`}
+                  >
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent text-white">
+                      <div className="text-[13px] font-semibold truncate">{item.title}</div>
+                      <div className="text-[11.5px] text-white/85 truncate">{item.category}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
             )}
-          </div>
+          </section>
+        )}
 
-          <div className="mt-6">
-            <GlassButton
-              type="button"
-              variant="primary"
-              size="lg"
-              onClick={handleEnter}
-              disabled={exiting}
-              className="w-full"
-            >
-              <span>ENTER</span>
-              {exiting ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <ArrowRight className="w-4 h-4" />
-              )}
-            </GlassButton>
+        {/* Quiet Footer */}
+        <footer className="pt-8 border-t border-[var(--theme-border)] text-center space-y-2">
+          <div className="font-brand-serif text-[20px] font-semibold text-[var(--theme-text)] tracking-wide">
+            {portal.brandTitle || 'M Studios'}
           </div>
-        </GlassCard>
+          <p className="text-[12.5px] tracking-[0.12em] text-[var(--theme-text-muted)] uppercase">
+            {portal.tagline || 'Capturing moments. Creating memories.'}
+          </p>
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-4 text-[14px] text-[var(--theme-text-muted)]">
+            <Link to="/services" className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center">
+              Services
+            </Link>
+            <Link to="/portfolio" className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center">
+              Portfolio
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="hover:text-[var(--theme-text)] min-h-[40px] inline-flex items-center"
+            >
+              Share QR
+            </button>
+          </div>
+        </footer>
       </main>
+
+      <BookingContactModal
+        mode={modalMode}
+        portal={portal}
+        initialService={initialService}
+        onClose={() => setModalMode(null)}
+      />
+
+      <PortfolioGalleryModal
+        open={portfolioOpen}
+        onClose={() => setPortfolioOpen(false)}
+        items={visiblePortfolio}
+        onBookClick={() => setModalMode('booking')}
+      />
+
+      <ShareQrModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        publicUrl={publicUrl}
+        businessName={portal.businessName}
+      />
+
+      {lightboxItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/92 backdrop-blur-lg flex flex-col items-center justify-center p-4 sm:p-8"
+          onClick={() => setLightboxItem(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxItem(null)}
+            aria-label="Close photograph"
+            className="absolute top-4 right-4 w-12 h-12 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30"
+          >
+            <X className="w-6 h-6" />
+          </button>
+          <img
+            src={lightboxItem.imageUrl}
+            alt={lightboxItem.title}
+            referrerPolicy="no-referrer"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[78vh] max-w-full object-contain rounded-2xl shadow-2xl"
+          />
+          <div className="mt-4 text-center text-white">
+            <h3 className="font-brand-serif text-2xl font-medium">{lightboxItem.title}</h3>
+            <p className="text-[14px] text-white/80 mt-1">
+              {lightboxItem.category}
+              {lightboxItem.caption ? ` · ${lightboxItem.caption}` : ''}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

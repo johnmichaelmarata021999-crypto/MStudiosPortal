@@ -91,29 +91,38 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
-    function isValidWeddingPortal(data) {
+    function isValidEvent(data) {
       return data.keys().hasAll([
-          'slug', 'coupleName', 'weddingDate', 'monogramText', 'monogramImageUrl',
-          'backdropImageUrl', 'welcomeMessage', 'footerText', 'isPublished', 'theme',
-          'links', 'photos', 'updatedBy', 'updatedAt'
+          'id', 'slug', 'title', 'clientNames', 'category', 'eventDate', 'location',
+          'coverImageUrl', 'description', 'deliveryStatus', 'deliveryNote',
+          'themeId', 'published', 'contactEmail', 'contactPhone', 'contactNote',
+          'driveAccessHelp', 'links', 'announcements', 'updatedBy', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'slug', 'coupleName', 'weddingDate', 'monogramText', 'monogramImageUrl',
-          'backdropImageUrl', 'welcomeMessage', 'footerText', 'isPublished', 'theme',
-          'links', 'photos', 'updatedBy', 'updatedAt'
+          'id', 'slug', 'title', 'clientNames', 'category', 'eventDate', 'location',
+          'coverImageUrl', 'description', 'deliveryStatus', 'deliveryNote',
+          'themeId', 'published', 'contactEmail', 'contactPhone', 'contactNote',
+          'driveAccessHelp', 'links', 'announcements', 'updatedBy', 'updatedAt'
         ])
+        && data.id is string && data.id.size() >= 2 && data.id.size() <= 64 && data.id.matches('^[a-z0-9-]+$')
         && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9-]+$')
-        && data.coupleName is string && data.coupleName.size() >= 1 && data.coupleName.size() <= 120
-        && data.weddingDate is string && data.weddingDate.size() >= 1 && data.weddingDate.size() <= 40
-        && data.monogramText is string && data.monogramText.size() <= 16
-        && data.monogramImageUrl is string && data.monogramImageUrl.size() <= 120000
-        && data.backdropImageUrl is string && data.backdropImageUrl.size() <= 120000
-        && data.welcomeMessage is string && data.welcomeMessage.size() <= 600
-        && data.footerText is string && data.footerText.size() <= 160
-        && data.isPublished is bool
-        && data.theme is map
-        && data.links is list && data.links.size() <= 40 && (data.links.size() == 0 || data.links[0] is map)
-        && data.photos is list && data.photos.size() <= 12 && (data.photos.size() == 0 || data.photos[0] is map)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.clientNames is string && data.clientNames.size() <= 140
+        && data.category is string && data.category in ['Wedding', 'Birthday', 'Portrait', 'Couple', 'Family', 'Event']
+        && data.eventDate is string && data.eventDate.size() <= 40
+        && data.location is string && data.location.size() <= 200
+        && data.coverImageUrl is string && data.coverImageUrl.size() <= 120000
+        && data.description is string && data.description.size() <= 800
+        && data.deliveryStatus is string && data.deliveryStatus in ['Preparing', 'In Progress', 'Partially Delivered', 'Delivered']
+        && data.deliveryNote is string && data.deliveryNote.size() <= 400
+        && data.themeId is string && data.themeId.size() <= 40
+        && data.published is bool
+        && data.contactEmail is string && data.contactEmail.size() <= 200
+        && data.contactPhone is string && data.contactPhone.size() <= 60
+        && data.contactNote is string && data.contactNote.size() <= 300
+        && data.driveAccessHelp is string && data.driveAccessHelp.size() <= 500
+        && data.links is list && data.links.size() <= 30 && (data.links.size() == 0 || data.links[0] is map)
+        && data.announcements is list && data.announcements.size() <= 15 && (data.announcements.size() == 0 || data.announcements[0] is map)
         && data.updatedBy is string && data.updatedBy == request.auth.uid
         && data.updatedAt == request.time;
     }
@@ -125,7 +134,7 @@ service cloud.firestore {
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
         && data.photoURL is string && data.photoURL.size() <= 1000
-        && data.role is string && data.role in ['administrator', 'client']
+        && data.role is string && data.role == 'administrator'
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -171,7 +180,7 @@ service cloud.firestore {
       allow get: if docId == 'connection';
     }
 
-    // Welcome/Studio configurations: 'published' is public, 'draft' is admin-only
+    // M Studios Portal configurations: 'published' is public, 'draft' is admin-only
     match /portal_states/{stateId} {
       allow get: if isValidId(stateId) && (stateId == 'published' || (stateId == 'draft' && isAdmin()));
       allow create: if isValidId(stateId)
@@ -192,47 +201,31 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Published Wedding Client Portals (public single-doc get when published, admin full management)
-    match /wedding_portals/{portalId} {
-      allow get: if isValidSlugId(portalId) && (resource == null || existing().isPublished == true || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isValidSlugId(portalId)
+    // Individual Event Pages: public read when published, full admin management
+    match /events/{eventId} {
+      allow get: if isValidSlugId(eventId) && (resource == null || resource.data.published == true || isAdmin());
+      allow list: if resource.data.published == true;
+      allow list: if isBootstrappedAdmin();
+      allow create: if isValidSlugId(eventId)
         && isAdmin()
-        && isValidWeddingPortal(incoming())
-        && incoming().slug == portalId;
-      allow update: if isValidSlugId(portalId)
+        && isValidEvent(incoming())
+        && incoming().slug == eventId
+        && incoming().id == eventId;
+      allow update: if isValidSlugId(eventId)
         && isAdmin()
-        && isValidWeddingPortal(incoming())
+        && isValidEvent(incoming())
         && incoming().slug == existing().slug
+        && incoming().id == existing().id
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'slug', 'coupleName', 'weddingDate', 'monogramText', 'monogramImageUrl',
-          'backdropImageUrl', 'welcomeMessage', 'footerText', 'isPublished', 'theme',
-          'links', 'photos', 'updatedBy', 'updatedAt'
+          'id', 'slug', 'title', 'clientNames', 'category', 'eventDate', 'location',
+          'coverImageUrl', 'description', 'deliveryStatus', 'deliveryNote',
+          'themeId', 'published', 'contactEmail', 'contactPhone', 'contactNote',
+          'driveAccessHelp', 'links', 'announcements', 'updatedBy', 'updatedAt'
         ]);
-      allow delete: if isValidSlugId(portalId) && isAdmin();
+      allow delete: if isValidSlugId(eventId) && isAdmin();
     }
 
-    // Admin-only Wedding Portal Drafts
-    match /wedding_portals_drafts/{portalId} {
-      allow get: if isValidSlugId(portalId) && isAdmin();
-      allow list: if isAdmin();
-      allow create: if isValidSlugId(portalId)
-        && isAdmin()
-        && isValidWeddingPortal(incoming())
-        && incoming().slug == portalId;
-      allow update: if isValidSlugId(portalId)
-        && isAdmin()
-        && isValidWeddingPortal(incoming())
-        && incoming().slug == existing().slug
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'slug', 'coupleName', 'weddingDate', 'monogramText', 'monogramImageUrl',
-          'backdropImageUrl', 'welcomeMessage', 'footerText', 'isPublished', 'theme',
-          'links', 'photos', 'updatedBy', 'updatedAt'
-        ]);
-      allow delete: if isValidSlugId(portalId) && isAdmin();
-    }
-
-    // User profiles (PII isolated to owner or admin)
+    // Administrator profiles (no public registration; strictly owner/admin)
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
       allow list: if isBootstrappedAdmin();
@@ -242,11 +235,7 @@ service cloud.firestore {
         && incoming().uid == userId
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && (
-          (isOwner(userId) && incoming().role == 'client')
-          || (isOwner(userId) && isBootstrappedAdmin() && incoming().role == 'administrator')
-          || isAdmin()
-        );
+        && isAdmin();
       allow update: if isValidId(userId)
         && isVerified()
         && isValidUserProfile(incoming())
@@ -254,11 +243,9 @@ service cloud.firestore {
         && incoming().email == existing().email
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'role', 'updatedAt']))
-          || (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']))
-        );
-      allow delete: if isValidId(userId) && isAdmin();
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isValidId(userId) && isBootstrappedAdmin();
     }
 
     // Trusted Admin Registry (managed exclusively by bootstrapped studio owner)

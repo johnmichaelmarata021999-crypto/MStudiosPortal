@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { uploadStudioImage } from '../services/uploadService';
 import {
+  AppearanceSettings,
   ButtonStyleType,
   LinkActionType,
   PortalLink,
@@ -17,9 +18,11 @@ import {
 import { GlassButton } from '../components/GlassButton';
 import { GlassCard } from '../components/GlassCard';
 import { LINK_ICON_OPTIONS, resolveLinkIcon } from '../components/IconResolver';
+import { LinkButton } from '../components/LinkButton';
 
 interface LinkManagementProps {
   links: PortalLink[];
+  appearance?: AppearanceSettings;
   onChange: (nextLinks: PortalLink[]) => void;
 }
 
@@ -35,13 +38,13 @@ const ACTION_LABELS: { value: LinkActionType; label: string }[] = [
   { value: 'external', label: 'External URL' },
   { value: 'booking', label: 'Open Photoshoot Booking' },
   { value: 'portfolio', label: 'Open Portfolio Gallery' },
-  { value: 'services', label: 'Jump to Services' },
+  { value: 'services', label: 'Go to Services' },
   { value: 'contact', label: 'Open Message Form' },
   { value: 'location', label: 'Open Location & Hours' },
   { value: 'promotions', label: 'Jump to Promotions' },
 ];
 
-export function LinkManagement({ links, onChange }: LinkManagementProps) {
+export function LinkManagement({ links, appearance, onChange }: LinkManagementProps) {
   const [editingId, setEditingId] = useState<string | null>(links[0]?.id || null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
@@ -58,7 +61,7 @@ export function LinkManagement({ links, onChange }: LinkManagementProps) {
     const next: PortalLink = {
       id: newId,
       title: 'NEW STUDIO LINK',
-      url: 'https://',
+      url: '',
       description: '',
       icon: 'Link',
       thumbnailUrl: '',
@@ -118,6 +121,7 @@ export function LinkManagement({ links, onChange }: LinkManagementProps) {
       setUploadErr(err instanceof Error ? err.message : 'Thumbnail upload failed.');
     } finally {
       setUploadingId(null);
+      e.target.value = '';
     }
   };
 
@@ -125,11 +129,11 @@ export function LinkManagement({ links, onChange }: LinkManagementProps) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-brand-serif text-2xl font-semibold text-[#09090B]">
+          <h2 className="font-brand-serif text-2xl font-semibold text-[#514536]">
             Link Management
           </h2>
-          <p className="text-xs text-[#52525B]">
-            Drag links or use arrows to reorder · Maximum 30 portal links
+          <p className="text-xs text-[#78664F]">
+            Drag links or use arrows to reorder · Add up to 30 portal buttons
           </p>
         </div>
         <GlassButton
@@ -155,7 +159,7 @@ export function LinkManagement({ links, onChange }: LinkManagementProps) {
           return (
             <GlassCard
               key={link.id}
-              opacity={84}
+              opacity={86}
               blur={18}
               radius={22}
               draggable
@@ -169,27 +173,37 @@ export function LinkManagement({ links, onChange }: LinkManagementProps) {
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0 flex-1">
                   <span
-                    className="cursor-grab active:cursor-grabbing text-[#52525B] p-1"
+                    className="cursor-grab active:cursor-grabbing text-[#78664F] p-1"
                     title="Drag to reorder"
                   >
                     <GripVertical className="w-4 h-4" />
                   </span>
-                  <div className="w-9 h-9 rounded-xl bg-white border border-black/10 flex items-center justify-center text-[#09090B] shrink-0">
-                    {resolveLinkIcon(link.icon, 'w-4 h-4')}
+                  <div className="w-9 h-9 rounded-xl bg-[#F2E9DC] border border-[#C8B69D]/55 flex items-center justify-center text-[#514536] shrink-0 overflow-hidden">
+                    {link.thumbnailUrl ? (
+                      <img
+                        src={link.thumbnailUrl}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      resolveLinkIcon(link.icon, 'w-4 h-4')
+                    )}
                   </div>
                   <button
                     type="button"
                     onClick={() => setEditingId(isEditing ? null : link.id)}
                     className="min-w-0 text-left flex-1"
                   >
-                    <div className="text-sm font-semibold text-[#09090B] truncate flex items-center gap-1.5">
+                    <div className="text-sm font-semibold text-[#514536] truncate flex items-center gap-1.5">
                       <span className="truncate">{link.title || 'Untitled Link'}</span>
                       {link.featured && (
-                        <Star className="w-3.5 h-3.5 text-[#09090B] fill-[#09090B] shrink-0" />
+                        <Star className="w-3.5 h-3.5 text-[#514536] fill-[#C8B69D] shrink-0" />
                       )}
                     </div>
-                    <div className="text-xs text-[#52525B] truncate">
-                      {link.actionType === 'external' ? link.url : `Action: ${link.actionType}`}
+                    <div className="text-xs text-[#78664F] truncate">
+                      {link.actionType === 'external'
+                        ? link.url || 'No destination URL set yet'
+                        : `Action: ${link.actionType}`}
                       {!link.enabled ? ' · Disabled' : ''}
                     </div>
                   </button>
@@ -201,7 +215,7 @@ export function LinkManagement({ links, onChange }: LinkManagementProps) {
                     aria-label="Move up"
                     onClick={() => handleMove(idx, -1)}
                     disabled={idx === 0}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#52525B] hover:bg-black/5 disabled:opacity-30"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#78664F] hover:bg-[#514536]/10 disabled:opacity-30"
                   >
                     <ArrowUp className="w-4 h-4" />
                   </button>
@@ -210,7 +224,7 @@ export function LinkManagement({ links, onChange }: LinkManagementProps) {
                     aria-label="Move down"
                     onClick={() => handleMove(idx, 1)}
                     disabled={idx === sorted.length - 1}
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#52525B] hover:bg-black/5 disabled:opacity-30"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-[#78664F] hover:bg-[#514536]/10 disabled:opacity-30"
                   >
                     <ArrowDown className="w-4 h-4" />
                   </button>
@@ -221,180 +235,197 @@ export function LinkManagement({ links, onChange }: LinkManagementProps) {
                       onChange={(e) => handleUpdate(link.id, { enabled: e.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className="w-10 h-6 bg-zinc-300 peer-checked:bg-[#09090B] rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4" />
+                    <div className="w-10 h-6 bg-[#C8B69D]/60 peer-checked:bg-[#514536] rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-[#FFFFFF] after:transition-transform peer-checked:after:translate-x-4" />
                   </label>
                 </div>
               </div>
 
               {isEditing && (
-                <div className="mt-4 pt-4 border-t border-black/10 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-medium text-[#09090B] mb-1">
-                      Button Title
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={100}
-                      value={link.title}
-                      onChange={(e) => handleUpdate(link.id, { title: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-[#09090B]"
-                    />
-                  </div>
+                <div className="mt-4 pt-4 border-t border-[#C8B69D]/35 space-y-4">
+                  {/* Live Button Preview */}
+                  {appearance && (
+                    <div className="p-3 rounded-2xl bg-[#F2E9DC]/70 border border-[#C8B69D]/40">
+                      <div className="text-[10px] uppercase tracking-[0.14em] text-[#78664F] mb-2">
+                        Button Preview
+                      </div>
+                      <LinkButton
+                        link={link}
+                        appearance={appearance}
+                        compact
+                        onActivate={(_l, e) => e.preventDefault()}
+                      />
+                    </div>
+                  )}
 
-                  <div>
-                    <label className="block text-xs font-medium text-[#09090B] mb-1">
-                      Behavior / Action
-                    </label>
-                    <select
-                      value={link.actionType}
-                      onChange={(e) =>
-                        handleUpdate(link.id, {
-                          actionType: e.target.value as LinkActionType,
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-[#09090B]"
-                    >
-                      {ACTION_LABELS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-medium text-[#514536] mb-1">
+                        Button Title
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={100}
+                        value={link.title}
+                        onChange={(e) => handleUpdate(link.id, { title: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF]/90 border border-[#C8B69D]/60 text-sm text-[#514536]"
+                      />
+                    </div>
 
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-[#09090B] mb-1">
-                      Destination URL
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={1000}
-                      value={link.url}
-                      onChange={(e) => handleUpdate(link.id, { url: e.target.value })}
-                      placeholder="https://... or #book"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-[#09090B]"
-                    />
-                  </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#514536] mb-1">
+                        Behavior / Action
+                      </label>
+                      <select
+                        value={link.actionType}
+                        onChange={(e) =>
+                          handleUpdate(link.id, {
+                            actionType: e.target.value as LinkActionType,
+                          })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF]/90 border border-[#C8B69D]/60 text-sm text-[#514536]"
+                      >
+                        {ACTION_LABELS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-[#09090B] mb-1">
-                      Optional Subtitle / Description
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={180}
-                      value={link.description || ''}
-                      onChange={(e) =>
-                        handleUpdate(link.id, { description: e.target.value })
-                      }
-                      placeholder="Short helpful context beneath the button title"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-[#09090B]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-[#09090B] mb-1">
-                      Button Design Style
-                    </label>
-                    <select
-                      value={link.style}
-                      onChange={(e) =>
-                        handleUpdate(link.id, {
-                          style: e.target.value as ButtonStyleType,
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-[#09090B]"
-                    >
-                      {STYLE_LABELS.map((s) => (
-                        <option key={s.value} value={s.value}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-[#09090B] mb-1">
-                      Lucide Icon
-                    </label>
-                    <select
-                      value={link.icon}
-                      onChange={(e) => handleUpdate(link.id, { icon: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-[#09090B]"
-                    >
-                      {LINK_ICON_OPTIONS.map((iconName) => (
-                        <option key={iconName} value={iconName}>
-                          {iconName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-[#09090B] mb-1">
-                      Optional Thumbnail URL or Upload
-                    </label>
-                    <div className="flex gap-2">
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#514536] mb-1">
+                        Destination URL
+                      </label>
                       <input
                         type="text"
                         maxLength={1000}
-                        value={link.thumbnailUrl || ''}
-                        onChange={(e) =>
-                          handleUpdate(link.id, { thumbnailUrl: e.target.value })
-                        }
-                        placeholder="https://... or upload image"
-                        className="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-black/15 text-sm text-[#09090B]"
+                        value={link.url}
+                        onChange={(e) => handleUpdate(link.id, { url: e.target.value })}
+                        placeholder="https://... or #book"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF]/90 border border-[#C8B69D]/60 text-sm text-[#514536]"
                       />
-                      <label className="ms-glass-button px-3.5 py-2 rounded-xl text-xs font-medium text-[#09090B] cursor-pointer inline-flex items-center gap-1.5">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>{uploadingId === link.id ? 'Uploading...' : 'Upload'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => handleThumbUpload(link.id, e)}
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-[#09090B]">
-                      <label className="inline-flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={link.featured}
-                          onChange={(e) =>
-                            handleUpdate(link.id, {
-                              featured: e.target.checked,
-                              style: e.target.checked ? 'featured-promo' : link.style,
-                            })
-                          }
-                          className="rounded border-black/20 accent-[#09090B]"
-                        />
-                        <span>Feature Important Link</span>
-                      </label>
-                      <label className="inline-flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={link.openInNewTab}
-                          onChange={(e) =>
-                            handleUpdate(link.id, { openInNewTab: e.target.checked })
-                          }
-                          className="rounded border-black/20 accent-[#09090B]"
-                        />
-                        <span>Open in New Tab</span>
-                      </label>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(link.id)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700 hover:text-red-900 px-3 py-2 rounded-xl hover:bg-red-50 transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Delete Link</span>
-                    </button>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#514536] mb-1">
+                        Optional Description
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={180}
+                        value={link.description || ''}
+                        onChange={(e) =>
+                          handleUpdate(link.id, { description: e.target.value })
+                        }
+                        placeholder="Short helpful context beneath the button title"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF]/90 border border-[#C8B69D]/60 text-sm text-[#514536]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#514536] mb-1">
+                        Button Design Style
+                      </label>
+                      <select
+                        value={link.style}
+                        onChange={(e) =>
+                          handleUpdate(link.id, {
+                            style: e.target.value as ButtonStyleType,
+                          })
+                        }
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF]/90 border border-[#C8B69D]/60 text-sm text-[#514536]"
+                      >
+                        {STYLE_LABELS.map((s) => (
+                          <option key={s.value} value={s.value}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-[#514536] mb-1">
+                        Icon
+                      </label>
+                      <select
+                        value={link.icon}
+                        onChange={(e) => handleUpdate(link.id, { icon: e.target.value })}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF]/90 border border-[#C8B69D]/60 text-sm text-[#514536]"
+                      >
+                        {LINK_ICON_OPTIONS.map((iconName) => (
+                          <option key={iconName} value={iconName}>
+                            {iconName}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#514536] mb-1">
+                        Optional Thumbnail URL or Upload
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          type="text"
+                          maxLength={120000}
+                          value={link.thumbnailUrl || ''}
+                          onChange={(e) =>
+                            handleUpdate(link.id, { thumbnailUrl: e.target.value })
+                          }
+                          placeholder="https://... or upload image"
+                          className="flex-1 min-w-[200px] px-3.5 py-2.5 rounded-xl bg-[#FFFFFF]/90 border border-[#C8B69D]/60 text-sm text-[#514536]"
+                        />
+                        <label className="ms-glass-button px-3.5 py-2 rounded-xl text-xs font-medium text-[#514536] cursor-pointer inline-flex items-center gap-1.5">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{uploadingId === link.id ? 'Uploading...' : 'Upload'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => handleThumbUpload(link.id, e)}
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <div className="flex flex-wrap items-center gap-4 text-xs text-[#514536]">
+                        <label className="inline-flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={link.featured}
+                            onChange={(e) =>
+                              handleUpdate(link.id, {
+                                featured: e.target.checked,
+                                style: e.target.checked ? 'featured-promo' : link.style,
+                              })
+                            }
+                            className="rounded border-[#C8B69D] accent-[#514536]"
+                          />
+                          <span>Feature Link</span>
+                        </label>
+                        <label className="inline-flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={link.openInNewTab}
+                            onChange={(e) =>
+                              handleUpdate(link.id, { openInNewTab: e.target.checked })
+                            }
+                            className="rounded border-[#C8B69D] accent-[#514536]"
+                          />
+                          <span>Open in New Tab</span>
+                        </label>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(link.id)}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-red-700 hover:text-red-900 px-3 py-2 rounded-xl hover:bg-red-50 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete Link</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

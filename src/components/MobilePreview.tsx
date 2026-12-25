@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Monitor, Smartphone } from 'lucide-react';
+import { Camera, Monitor, Smartphone } from 'lucide-react';
 import { PortalState } from '../types/portal';
+import { getThemeInlineStyle } from '../utils/themes';
 import { ProfileHeader } from './ProfileHeader';
 import { SocialIcons } from './SocialIcons';
 import { LinkButton } from './LinkButton';
@@ -12,38 +13,63 @@ interface MobilePreviewProps {
 
 export function MobilePreview({ draft }: MobilePreviewProps) {
   const [device, setDevice] = useState<'mobile' | 'desktop'>('mobile');
+
   const activeLinks = [...draft.links]
     .filter((l) => l.enabled)
     .sort((a, b) => a.order - b.order);
 
-  const visiblePromos = draft.promotions.filter((p) => p.visible);
+  const visibleServices = [...draft.services]
+    .filter((s) => s.enabled)
+    .sort((a, b) => a.order - b.order);
+
+  const visiblePortfolio = [...draft.portfolio]
+    .filter((p) => p.visible !== false && Boolean(p.imageUrl))
+    .sort((a, b) => a.order - b.order);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const visiblePromos = draft.promotions.filter((p) => {
+    if (!p.visible) return false;
+    if (p.startDate && today < p.startDate) return false;
+    if (p.endDate && today > p.endDate) return false;
+    return true;
+  });
+
+  const gapClass =
+    draft.appearance.spacing === 'compact'
+      ? 'space-y-2'
+      : draft.appearance.spacing === 'airy'
+        ? 'space-y-3.5'
+        : 'space-y-2.5';
+
+  const bgUrl = draft.appearance.backgroundImageUrl;
+  const themeVars = getThemeInlineStyle(draft.appearance.themeId) as React.CSSProperties;
 
   return (
     <div className="flex flex-col items-center">
       <div className="flex items-center justify-between w-full mb-3 px-1">
-        <span className="text-xs font-semibold tracking-wider uppercase text-[#52525B]">
+        <span className="text-[14px] font-semibold text-[var(--theme-text-muted)]">
           Live Preview
         </span>
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/80 border border-black/10">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--theme-surface-strong)] border border-[var(--theme-border)]">
           <button
             type="button"
             onClick={() => setDevice('mobile')}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors min-h-[36px] ${
               device === 'mobile'
-                ? 'bg-[#09090B] text-white'
-                : 'text-[#52525B] hover:text-[#09090B]'
+                ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-text)]'
+                : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
             }`}
           >
             <Smartphone className="w-3.5 h-3.5" />
-            <span>iPhone</span>
+            <span>Mobile</span>
           </button>
           <button
             type="button"
             onClick={() => setDevice('desktop')}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-1.5 rounded-lg text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors min-h-[36px] ${
               device === 'desktop'
-                ? 'bg-[#09090B] text-white'
-                : 'text-[#52525B] hover:text-[#09090B]'
+                ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-text)]'
+                : 'text-[var(--theme-text-muted)] hover:text-[var(--theme-text)]'
             }`}
           >
             <Monitor className="w-3.5 h-3.5" />
@@ -52,23 +78,27 @@ export function MobilePreview({ draft }: MobilePreviewProps) {
         </div>
       </div>
 
-      {/* Preview Frame */}
       <div
-        className={`relative border-[8px] border-[#09090B] shadow-[0_26px_60px_-18px_rgba(9,9,11,0.35)] overflow-hidden transition-all duration-300 ${
+        className={`relative border-[8px] shadow-[0_26px_60px_-18px_rgba(0,0,0,0.34)] overflow-hidden transition-all duration-300 ms-theme-canvas ${
           device === 'mobile'
-            ? 'w-[330px] h-[660px] rounded-[44px]'
-            : 'w-full max-w-[540px] h-[620px] rounded-[24px]'
+            ? 'w-[330px] h-[660px] rounded-[42px]'
+            : 'w-full max-w-[560px] h-[620px] rounded-[24px]'
         }`}
         style={{
-          backgroundColor: ['#F2E9DC', '#FBF8F3', '#EAE0D0', '#E6DAC8', ''].includes(
-            (draft.appearance.backgroundColor || '').toUpperCase()
-          )
-            ? '#F4F4F6'
-            : draft.appearance.backgroundColor,
+          ...themeVars,
+          borderColor: 'var(--theme-accent)',
+          backgroundImage: bgUrl
+            ? `linear-gradient(var(--theme-surface), var(--theme-surface)), url("${bgUrl}")`
+            : undefined,
+          backgroundSize: bgUrl ? 'cover' : undefined,
+          backgroundPosition: bgUrl ? 'center' : undefined,
         }}
       >
         {device === 'mobile' && (
-          <div className="sticky top-2 z-20 mx-auto w-24 h-5 rounded-full bg-[#09090B] pointer-events-none" />
+          <div
+            className="sticky top-2 z-20 mx-auto w-24 h-5 rounded-full pointer-events-none"
+            style={{ backgroundColor: 'var(--theme-accent)' }}
+          />
         )}
 
         <div className="h-full overflow-y-auto px-4 pt-4 pb-10 space-y-5">
@@ -81,21 +111,30 @@ export function MobilePreview({ draft }: MobilePreviewProps) {
               opacity={draft.appearance.cardOpacity}
               blur={draft.appearance.blurIntensity}
               radius={draft.appearance.borderRadius}
-              className="p-3.5"
+              className="overflow-hidden"
             >
-              <div className="text-[10px] uppercase tracking-[0.18em] text-[#52525B] font-semibold">
-                Featured Offer
+              {visiblePromos[0].bannerUrl && (
+                <img
+                  src={visiblePromos[0].bannerUrl}
+                  alt={visiblePromos[0].title}
+                  className="w-full h-24 object-cover"
+                />
+              )}
+              <div className="p-3.5">
+                <div className="text-[11px] tracking-[0.12em] uppercase text-[var(--theme-text-muted)] font-semibold">
+                  Featured Promotion
+                </div>
+                <div className="font-brand-serif text-lg font-semibold text-[var(--theme-text)] mt-0.5">
+                  {visiblePromos[0].title}
+                </div>
+                <p className="text-[12px] text-[var(--theme-text-muted)] mt-1 line-clamp-2">
+                  {visiblePromos[0].subtitle}
+                </p>
               </div>
-              <div className="font-brand-serif text-base font-semibold text-[#09090B] mt-0.5">
-                {visiblePromos[0].title}
-              </div>
-              <p className="text-[11px] text-[#52525B] mt-1 line-clamp-2">
-                {visiblePromos[0].subtitle}
-              </p>
             </GlassCard>
           )}
 
-          <div className="space-y-2.5">
+          <div className={gapClass}>
             {activeLinks.map((link) => (
               <LinkButton
                 key={link.id}
@@ -107,29 +146,57 @@ export function MobilePreview({ draft }: MobilePreviewProps) {
             ))}
           </div>
 
-          {draft.appearance.showServices && draft.services.some((s) => s.enabled) && (
-            <div className="pt-2">
-              <div className="text-[10px] uppercase tracking-[0.2em] text-[#52525B] text-center mb-2.5">
+          {draft.appearance.showServices && visibleServices.length > 0 && (
+            <div className="pt-2 space-y-2.5">
+              <div className="text-[11px] font-semibold tracking-[0.16em] text-[var(--theme-text-muted)] text-center uppercase">
                 Photography Services
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {draft.services
-                  .filter((s) => s.enabled)
-                  .slice(0, 4)
-                  .map((srv) => (
-                    <div
-                      key={srv.id}
-                      className="p-2.5 rounded-xl bg-white/75 border border-black/10 text-left"
-                    >
-                      <div className="text-[11px] font-semibold text-[#09090B] truncate">
-                        {srv.title}
-                      </div>
-                      <div className="text-[10px] text-[#52525B] mt-0.5">
+                {visibleServices.slice(0, 4).map((srv) => (
+                  <div
+                    key={srv.id}
+                    className="p-2.5 rounded-xl bg-[var(--theme-surface-strong)] border border-[var(--theme-border)] text-left"
+                  >
+                    <div className="text-[12px] font-semibold text-[var(--theme-text)] truncate">
+                      {srv.title}
+                    </div>
+                    {srv.price && (
+                      <div className="text-[11px] text-[var(--theme-text-muted)] mt-0.5 truncate">
                         {srv.price}
                       </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {draft.appearance.showPortfolio && (
+            <div className="pt-2 space-y-2.5">
+              <div className="text-[11px] font-semibold tracking-[0.16em] text-[var(--theme-text-muted)] text-center uppercase">
+                Portfolio
+              </div>
+              {visiblePortfolio.length > 0 ? (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {visiblePortfolio.slice(0, 3).map((item) => (
+                    <div
+                      key={item.id}
+                      className="aspect-square rounded-lg overflow-hidden bg-[var(--theme-bg-alt)]"
+                    >
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
                   ))}
-              </div>
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl bg-[var(--theme-surface)] border border-dashed border-[var(--theme-border-strong)] text-center text-[11px] text-[var(--theme-text-muted)] flex flex-col items-center gap-1">
+                  <Camera className="w-4 h-4 opacity-70" />
+                  <span>Upload M Studios photos</span>
+                </div>
+              )}
             </div>
           )}
         </div>

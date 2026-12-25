@@ -2,7 +2,7 @@
   "entities": {
     "PortalState": {
       "title": "PortalState",
-      "description": "Stores the draft or published configuration of the M STUDIOS PORTAL including profile, appearance, links, socials, services, promotions, and portfolio items.",
+      "description": "Stores the draft or published configuration of the M STUDIOS PORTAL including profile, appearance (themeId, colors, background image, glass opacity, blur, radius, spacing, animations, loading settings), links, socials, services, promotions, and portfolio items.",
       "type": "object",
       "properties": {
         "slug": {
@@ -10,7 +10,7 @@
           "minLength": 2,
           "maxLength": 64,
           "pattern": "^[a-z0-9-]+$",
-          "description": "Public URL slug for the portal."
+          "description": "Public URL slug for the portal (m-studios)."
         },
         "businessName": {
           "type": "string",
@@ -56,7 +56,7 @@
         },
         "appearance": {
           "type": "object",
-          "description": "Glassmorphism visual customization settings."
+          "description": "Theme and glassmorphism settings including themeId, backgroundColor, backgroundImageUrl, accentColor, cardOpacity, blurIntensity, borderRadius, spacing, animationsEnabled, defaultButtonStyle, typography, section toggles, and bootloader settings."
         },
         "links": {
           "type": "array",
@@ -72,11 +72,11 @@
         },
         "promotions": {
           "type": "array",
-          "description": "Bounded list of up to 15 promotional banners."
+          "description": "Bounded list of up to 15 scheduled promotional banners."
         },
         "portfolio": {
           "type": "array",
-          "description": "Bounded list of up to 50 portfolio gallery items."
+          "description": "Bounded list of up to 50 portfolio gallery items with visibility toggle."
         },
         "updatedBy": {
           "type": "string",
@@ -94,6 +94,12 @@
         "brandTitle",
         "tagline",
         "bio",
+        "logoUrl",
+        "profileImageUrl",
+        "bannerUrl",
+        "locationText",
+        "locationMapUrl",
+        "studioHours",
         "appearance",
         "links",
         "socials",
@@ -104,9 +110,128 @@
         "updatedAt"
       ]
     },
+    "StudioEvent": {
+      "title": "StudioEvent",
+      "description": "Individual photography/videography event page with custom color theme, Google Drive links, video/photo galleries, announcements, delivery details, and contact information.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "clientNames": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Wedding", "Birthday", "Portrait", "Couple", "Family", "Event"]
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["Preparing", "In Progress", "Partially Delivered", "Delivered"]
+        },
+        "deliveryNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "themeId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "contactPhone": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "contactNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "driveAccessHelp": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "links": {
+          "type": "array",
+          "description": "Bounded list of up to 30 event photo, video, Google Drive, download, and website links."
+        },
+        "announcements": {
+          "type": "array",
+          "description": "Bounded list of up to 15 guest announcements."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "title",
+        "clientNames",
+        "category",
+        "eventDate",
+        "location",
+        "coverImageUrl",
+        "description",
+        "deliveryStatus",
+        "deliveryNote",
+        "themeId",
+        "published",
+        "contactEmail",
+        "contactPhone",
+        "contactNote",
+        "driveAccessHelp",
+        "links",
+        "announcements",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Stores authenticated user account metadata and role assignment.",
+      "description": "Stores authorized M Studios administrator account metadata.",
       "type": "object",
       "properties": {
         "uid": {
@@ -131,7 +256,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["administrator", "client"]
+          "enum": ["administrator"]
         },
         "createdAt": {
           "type": "string",
@@ -142,11 +267,11 @@
           "format": "date-time"
         }
       },
-      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+      "required": ["uid", "displayName", "email", "photoURL", "role", "createdAt", "updatedAt"]
     },
     "AdminRecord": {
       "title": "AdminRecord",
-      "description": "Trusted administrator grant list managed exclusively by the bootstrapped studio owner.",
+      "description": "Trusted administrator grant list managed exclusively by the bootstrapped M Studios owner.",
       "type": "object",
       "properties": {
         "uid": {
@@ -205,11 +330,11 @@
           "format": "date-time"
         }
       },
-      "required": ["type", "targetId", "dateKey", "sessionHash", "createdAt"]
+      "required": ["type", "targetId", "targetLabel", "dateKey", "sessionHash", "createdAt"]
     },
     "InquirySubmission": {
       "title": "InquirySubmission",
-      "description": "Lightweight photoshoot booking or message inquiry submitted from the portal.",
+      "description": "Photoshoot booking or message inquiry submitted from the public M Studios portal.",
       "type": "object",
       "properties": {
         "name": {
@@ -244,91 +369,7 @@
           "format": "date-time"
         }
       },
-      "required": ["name", "email", "message", "status", "createdAt"]
-    },
-    "WeddingPortal": {
-      "title": "WeddingPortal",
-      "description": "Stores a wedding client portal configuration including couple name, date, branding, theme, and ordered Google Drive / Website links.",
-      "type": "object",
-      "properties": {
-        "slug": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 64,
-          "pattern": "^[a-z0-9-]+$",
-          "description": "URL slug for /wedding/{slug}."
-        },
-        "coupleName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "weddingDate": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40
-        },
-        "monogramText": {
-          "type": "string",
-          "maxLength": 16
-        },
-        "monogramImageUrl": {
-          "type": "string",
-          "maxLength": 120000
-        },
-        "backdropImageUrl": {
-          "type": "string",
-          "maxLength": 120000
-        },
-        "welcomeMessage": {
-          "type": "string",
-          "maxLength": 600
-        },
-        "footerText": {
-          "type": "string",
-          "maxLength": 160
-        },
-        "isPublished": {
-          "type": "boolean"
-        },
-        "theme": {
-          "type": "object",
-          "description": "Linktree-style visual theme, colors, button shape, typography, and glassmorphism settings."
-        },
-        "links": {
-          "type": "array",
-          "description": "Bounded list of up to 40 Google Drive or Website link cards."
-        },
-        "photos": {
-          "type": "array",
-          "description": "Bounded list of up to 12 curated wedding highlight photos."
-        },
-        "updatedBy": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "slug",
-        "coupleName",
-        "weddingDate",
-        "monogramText",
-        "monogramImageUrl",
-        "backdropImageUrl",
-        "welcomeMessage",
-        "footerText",
-        "isPublished",
-        "theme",
-        "links",
-        "photos",
-        "updatedBy",
-        "updatedAt"
-      ]
+      "required": ["name", "email", "serviceType", "preferredDate", "message", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -336,25 +377,19 @@
       "schema": {
         "$ref": "#/entities/PortalState"
       },
-      "description": "Contains 'published' (publicly readable) and 'draft' (admin-only) welcome/studio portal documents."
+      "description": "Contains 'published' (publicly readable) and 'draft' (admin-only) M Studios portal documents."
     },
-    "/wedding_portals/{portalId}": {
+    "/events/{eventId}": {
       "schema": {
-        "$ref": "#/entities/WeddingPortal"
+        "$ref": "#/entities/StudioEvent"
       },
-      "description": "Published multi-client wedding portal pages keyed by URL slug (e.g., arellano-caballar). Publicly readable when isPublished is true; admin write-only."
-    },
-    "/wedding_portals_drafts/{portalId}": {
-      "schema": {
-        "$ref": "#/entities/WeddingPortal"
-      },
-      "description": "Admin-only draft copies of multi-client wedding portals."
+      "description": "Individual event pages with custom themes, Google Drive links, video/photo galleries, and announcements. Public read when published=true; admin write-only."
     },
     "/users/{userId}": {
       "schema": {
         "$ref": "#/entities/UserProfile"
       },
-      "description": "User profiles keyed by Firebase Auth UID. PII protected by owner/admin checks."
+      "description": "Administrator profiles keyed by Firebase Auth UID. Owner/admin access only; no public registration."
     },
     "/admins/{userId}": {
       "schema": {
@@ -366,7 +401,7 @@
       "schema": {
         "$ref": "#/entities/AnalyticsEvent"
       },
-      "description": "Append-only anonymous telemetry events readable only by administrators."
+      "description": "Append-only anonymous portal analytics events readable only by administrators."
     },
     "/inquiries/{inquiryId}": {
       "schema": {
