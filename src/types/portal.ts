@@ -7,6 +7,17 @@ export type ButtonStyleType =
   | 'image-thumbnail'
   | 'featured-promo';
 
+export type LinkAnimationType =
+  | 'none'
+  | 'breathe'
+  | 'wiggle'
+  | 'float'
+  | 'shimmer'
+  | 'glow'
+  | 'pulse'
+  | 'bounce'
+  | 'sway';
+
 export type LinkActionType =
   | 'external'
   | 'booking'
@@ -89,6 +100,7 @@ export interface PortalLink {
   thumbnailUrl?: string;
   enabled: boolean;
   style: ButtonStyleType;
+  animation?: LinkAnimationType;
   featured: boolean;
   openInNewTab: boolean;
   actionType: LinkActionType;

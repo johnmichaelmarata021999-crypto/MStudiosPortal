@@ -204,6 +204,198 @@
   user-select: none;
 }
 
+/* Soft selectable link button animations (8 refined presets) */
+@keyframes msLinkBreathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@keyframes msLinkWiggle {
+  0%, 62%, 100% {
+    transform: rotate(0deg);
+  }
+  68% {
+    transform: rotate(-1.15deg);
+  }
+  74% {
+    transform: rotate(1.15deg);
+  }
+  80% {
+    transform: rotate(-0.75deg);
+  }
+  86% {
+    transform: rotate(0.55deg);
+  }
+  92% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes msLinkFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes msLinkShimmer {
+  0%, 55% {
+    transform: translateX(-120%) skewX(-20deg);
+    opacity: 0;
+  }
+  62% {
+    opacity: 1;
+  }
+  90% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes msLinkGlow {
+  0%, 100% {
+    box-shadow: var(--theme-shadow), 0 0 0 0 rgba(155, 124, 68, 0);
+  }
+  50% {
+    box-shadow:
+      var(--theme-shadow),
+      0 0 0 5px color-mix(in srgb, var(--theme-accent) 18%, transparent),
+      0 10px 26px -8px color-mix(in srgb, var(--theme-accent) 34%, transparent);
+  }
+}
+
+@keyframes msLinkPulse {
+  0%, 64%, 100% {
+    transform: scale(1);
+  }
+  72% {
+    transform: scale(1.022);
+  }
+  79% {
+    transform: scale(0.996);
+  }
+  86% {
+    transform: scale(1.015);
+  }
+}
+
+@keyframes msLinkBounce {
+  0%, 68%, 100% {
+    transform: translateY(0px);
+  }
+  75% {
+    transform: translateY(-4.5px);
+  }
+  82% {
+    transform: translateY(0px);
+  }
+  88% {
+    transform: translateY(-2px);
+  }
+  94% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes msLinkSway {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+.ms-link-anim-breathe {
+  animation: msLinkBreathe 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ms-link-anim-wiggle {
+  animation: msLinkWiggle 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ms-link-anim-float {
+  animation: msLinkFloat 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ms-link-anim-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.ms-link-anim-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+  animation: msLinkShimmer 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.ms-link-anim-glow {
+  animation: msLinkGlow 3.6s ease-in-out infinite;
+}
+
+.ms-link-anim-pulse {
+  animation: msLinkPulse 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ms-link-anim-bounce {
+  animation: msLinkBounce 4.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  will-change: transform;
+}
+
+.ms-link-anim-sway {
+  animation: msLinkSway 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Pause idle animation gently while hovering or focusing so tapping feels steady */
+.ms-link-anim-breathe:hover,
+.ms-link-anim-wiggle:hover,
+.ms-link-anim-float:hover,
+.ms-link-anim-glow:hover,
+.ms-link-anim-pulse:hover,
+.ms-link-anim-bounce:hover,
+.ms-link-anim-sway:hover,
+.ms-link-anim-breathe:focus-visible,
+.ms-link-anim-wiggle:focus-visible,
+.ms-link-anim-float:focus-visible,
+.ms-link-anim-glow:focus-visible,
+.ms-link-anim-pulse:focus-visible,
+.ms-link-anim-bounce:focus-visible,
+.ms-link-anim-sway:focus-visible {
+  animation-play-state: paused;
+}
+
+.ms-link-anim-shimmer:hover::after,
+.ms-link-anim-shimmer:focus-visible::after {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -211,7 +403,15 @@
   .ms-glass-button,
   .ms-primary-btn,
   .ms-animate-in,
-  .ms-loader-bar {
+  .ms-loader-bar,
+  .ms-link-anim-breathe,
+  .ms-link-anim-wiggle,
+  .ms-link-anim-float,
+  .ms-link-anim-glow,
+  .ms-link-anim-pulse,
+  .ms-link-anim-bounce,
+  .ms-link-anim-sway,
+  .ms-link-anim-shimmer::after {
     animation: none !important;
     transition: none !important;
   }

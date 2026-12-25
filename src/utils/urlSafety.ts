@@ -4,6 +4,17 @@ import { DEFAULT_THEME_ID, PORTAL_THEMES, ThemeId } from './themes';
 
 const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
 const VALID_THEME_IDS = new Set<string>(PORTAL_THEMES.map((t) => t.id));
+const VALID_LINK_ANIMATIONS = new Set<string>([
+  'none',
+  'breathe',
+  'wiggle',
+  'float',
+  'shimmer',
+  'glow',
+  'pulse',
+  'bounce',
+  'sway',
+]);
 
 export function sanitizeThemeId(raw?: string | null): ThemeId {
   if (raw && VALID_THEME_IDS.has(raw)) {
@@ -137,6 +148,7 @@ export function sanitizePortalPayload(state: PortalState, updatedByUid: string) 
       thumbnailUrl: sanitizeImageUrl(item.thumbnailUrl || '', 120000),
       enabled: Boolean(item.enabled),
       style: item.style || 'standard-glass',
+      animation: VALID_LINK_ANIMATIONS.has(item.animation || '') ? item.animation : 'none',
       featured: Boolean(item.featured),
       openInNewTab: Boolean(item.openInNewTab),
       actionType: item.actionType || 'external',

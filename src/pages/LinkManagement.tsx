@@ -4,6 +4,7 @@ import {
   ArrowUp,
   GripVertical,
   Plus,
+  Sparkles,
   Star,
   Trash2,
   Upload,
@@ -13,12 +14,13 @@ import {
   AppearanceSettings,
   ButtonStyleType,
   LinkActionType,
+  LinkAnimationType,
   PortalLink,
 } from '../types/portal';
 import { GlassButton } from '../components/GlassButton';
 import { GlassCard } from '../components/GlassCard';
 import { LINK_ICON_OPTIONS, resolveLinkIcon } from '../components/IconResolver';
-import { LinkButton } from '../components/LinkButton';
+import { LINK_ANIMATION_OPTIONS, LinkButton } from '../components/LinkButton';
 
 interface LinkManagementProps {
   links: PortalLink[];
@@ -67,6 +69,7 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
       thumbnailUrl: '',
       enabled: true,
       style: 'standard-glass',
+      animation: 'none',
       featured: false,
       openInNewTab: true,
       actionType: 'external',
@@ -204,6 +207,12 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                       {link.actionType === 'external'
                         ? link.url || 'No destination URL set yet'
                         : `Action: ${link.actionType}`}
+                      {link.animation && link.animation !== 'none'
+                        ? ` · ${
+                            LINK_ANIMATION_OPTIONS.find((a) => a.value === link.animation)?.label ||
+                            link.animation
+                          }`
+                        : ''}
                       {!link.enabled ? ' · Disabled' : ''}
                     </div>
                   </button>
@@ -244,14 +253,28 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                 <div className="mt-4 pt-4 border-t border-[#C8B69D]/35 space-y-4">
                   {/* Live Button Preview */}
                   {appearance && (
-                    <div className="p-3 rounded-2xl bg-[#F2E9DC]/70 border border-[#C8B69D]/40">
-                      <div className="text-[10px] uppercase tracking-[0.14em] text-[#78664F] mb-2">
-                        Button Preview
+                    <div className="p-4 rounded-2xl bg-[#F2E9DC]/70 border border-[#C8B69D]/40 overflow-visible">
+                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                        <div className="text-[10px] uppercase tracking-[0.14em] text-[#78664F]">
+                          Button Preview
+                        </div>
+                        {link.animation && link.animation !== 'none' && (
+                          <div className="inline-flex items-center gap-1 text-[10px] font-medium text-[#514536]">
+                            <Sparkles className="w-3 h-3" />
+                            <span>
+                              {
+                                LINK_ANIMATION_OPTIONS.find((a) => a.value === link.animation)
+                                  ?.label
+                              }
+                            </span>
+                          </div>
+                        )}
                       </div>
                       <LinkButton
                         link={link}
                         appearance={appearance}
                         compact
+                        forceAnimate
                         onActivate={(_l, e) => e.preventDefault()}
                       />
                     </div>
@@ -358,6 +381,56 @@ export function LinkManagement({ links, appearance, onChange }: LinkManagementPr
                           </option>
                         ))}
                       </select>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#514536]">
+                          <Sparkles className="w-3.5 h-3.5 text-[#78664F]" />
+                          <span>Soft Animation</span>
+                        </label>
+                        <span className="text-[11px] text-[#78664F]">
+                          Choose from 8 gentle effects
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                        {LINK_ANIMATION_OPTIONS.map((opt) => {
+                          const active = (link.animation || 'none') === opt.value;
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                handleUpdate(link.id, {
+                                  animation: opt.value as LinkAnimationType,
+                                })
+                              }
+                              className={`px-2.5 py-2 rounded-xl border text-left transition-colors min-h-[46px] ${
+                                active
+                                  ? 'bg-[#514536] text-[#FFFFFF] border-[#514536]'
+                                  : 'bg-[#FFFFFF]/85 text-[#514536] border-[#C8B69D]/55 hover:border-[#78664F]'
+                              }`}
+                            >
+                              <div className="text-xs font-semibold leading-tight truncate">
+                                {opt.label}
+                              </div>
+                              <div
+                                className={`text-[10px] leading-tight mt-0.5 truncate ${
+                                  active ? 'text-[#F2E9DC]/85' : 'text-[#78664F]'
+                                }`}
+                              >
+                                {opt.hint}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {appearance && appearance.animationsEnabled === false && (
+                        <p className="mt-1.5 text-[11px] text-[#78664F]">
+                          Global animations are currently off in Appearance settings. Turn them on to show on the live page.
+                        </p>
+                      )}
                     </div>
 
                     <div className="sm:col-span-2">
